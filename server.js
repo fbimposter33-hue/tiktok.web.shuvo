@@ -474,5 +474,14 @@ app.get('/health', (req, res) => {
     res.json({ status: 'OK', timestamp: new Date().toISOString() });
 });
 
+// Start server when run directly (Railway, Render, local `node server.js`).
+// When imported by Vercel's serverless builder, require.main !== module, so
+// this block is skipped and the exported app is used as a handler instead.
+if (require.main === module) {
+    app.listen(PORT, () => {
+        console.log(`Server running on port ${PORT}`);
+    });
+}
+
 // Export for Vercel
 module.exports = app;
