@@ -8,6 +8,15 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400..800&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
 <link href="https://cdn.jsdelivr.net/npm/remixicon@3.5.0/fonts/remixicon.css" rel="stylesheet">
+<style>
+/* critical fallback — ensures layout before theme.css loads */
+:root{--ink:#0D0D11;--surface:#16161C;--surface-2:#1E1E26;--surface-3:#26262F;--paper:#F3F1ED;--muted:#97949E;--muted-2:#6B6874;--magenta:#FF3D68;--magenta-dim:#C22C4E;--cyan:#2EE6C8;--line:rgba(255,255,255,0.08);--line-strong:rgba(255,255,255,0.16);--radius-sm:10px;--radius-md:16px;--radius-lg:24px;--radius-frame:28px;}
+html,body{background:#0D0D11;color:#F3F1ED;}
+.sidebar{transform:translateX(100%);transition:transform .3s cubic-bezier(.4,0,.2,1);background:#16161C;border-left:1px solid rgba(255,255,255,0.08);}
+.sidebar.open{transform:translateX(0);}
+.sidebar-overlay{opacity:0;pointer-events:none;transition:opacity .3s ease;background:rgba(0,0,0,.6);}
+.sidebar-overlay.open{opacity:1;pointer-events:all;}
+</style>
 <link rel="stylesheet" href="/assets/css/theme.css">
 </head>
 <body class="min-h-screen">
