@@ -970,6 +970,13 @@ app.get('/og-image.png', (req, res) => {
     res.send(Buffer.from(OG_PNG_B64, 'base64'));
 });
 
+
+// Favicon + developer avatar — embedded (Vercel's node build only ships files server.js references)
+const FAVICON_SVG = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="14" fill="#FE2C55"/><path d="M42 14v20.5a8.5 8.5 0 1 1-6-7.9V20a13 13 0 1 0 6 12.4V14h3a12 12 0 0 0 7 6.8v6.4A18.5 18.5 0 0 1 42 14z" fill="#fff" transform="translate(-4,2) scale(0.95)"/></svg>`;
+const DEV_AVATAR_SVG = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128"><circle cx="64" cy="64" r="64" fill="#FE2C55"/><text x="64" y="82" font-family="Arial, sans-serif" font-size="52" font-weight="700" fill="#ffffff" text-anchor="middle">S</text></svg>`;
+app.get('/favicon.svg', (req, res) => { res.setHeader('Content-Type', 'image/svg+xml'); res.setHeader('Cache-Control', 'public, max-age=86400'); res.send(FAVICON_SVG); });
+app.get('/dev-avatar.svg', (req, res) => { res.setHeader('Content-Type', 'image/svg+xml'); res.setHeader('Cache-Control', 'public, max-age=86400'); res.send(DEV_AVATAR_SVG); });
+
 // Health check route
 app.get('/health', (req, res) => {
     res.json({ status: 'OK', timestamp: new Date().toISOString() });
