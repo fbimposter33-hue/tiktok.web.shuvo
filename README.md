@@ -1,4 +1,4 @@
-# S-S TIK
+# SHUVO TikTok Downloader
 
 Free TikTok video & photo downloader — no watermark, no signup. Paste a link, get the clean HD file back.
 
@@ -61,7 +61,7 @@ The server starts on `http://localhost:3000` (or `$PORT` if set).
 
 ## Design System
 
-Dark charcoal canvas (`#0D0D11`) with a magenta primary accent (`#FF3D68`) and a cyan signature accent (`#2EE6C8`) used sparingly for focus states and highlights. Typography: **Bricolage Grotesque** (display), **Inter** (body), **JetBrains Mono** (stats/counters). Signature interaction: "viewfinder" corner brackets on focused inputs and the media preview frame, echoing a camera focus motif. All tokens live in `assets/css/theme.css`.
+Light theme (soft off-white canvas #F4F5FA, white cards) with TikTok pink #FE2C55 ightarrow  orange ightarrow  cyan gradient primary buttons. Typography: Bricolage Grotesque (display), Inter (body), JetBrains Mono (stats).
 
 ## Credits
 

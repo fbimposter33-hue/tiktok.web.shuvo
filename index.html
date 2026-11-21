@@ -3,7 +3,20 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>S-S TIK — Download TikTok Videos Without Watermark</title>
+<title>SHUVO TikTok Downloader — Download TikTok Videos Without Watermark</title>
+<link rel="icon" type="image/svg+xml" href="/favicon.svg">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="SHUVO TikTok Downloader">
+<meta property="og:title" content="SHUVO TikTok Downloader — No Watermark, HD">
+<meta property="og:description" content="Paste a TikTok link and download video, photos or MP3 sound — no watermark, no signup. Developed by Shuvo Ahmed.">
+<meta property="og:url" content="https://tiktok-web-shuvo.vercel.app/">
+<meta property="og:image" content="https://tiktok-web-shuvo.vercel.app/og-image.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="SHUVO TikTok Downloader — No Watermark, HD">
+<meta name="twitter:description" content="Download TikTok videos, photos and MP3 — no watermark, free. By Shuvo Ahmed.">
+<meta name="twitter:image" content="https://tiktok-web-shuvo.vercel.app/og-image.png">
 <meta name="description" content="Paste a TikTok link and get the clean HD file — video, photo carousel, or original sound — no watermark, no signup.">
 <script src="https://cdn.tailwindcss.com"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -11,11 +24,11 @@
 <link href="https://cdn.jsdelivr.net/npm/remixicon@3.5.0/fonts/remixicon.css" rel="stylesheet">
 <style>
 /* critical fallback — ensures layout before theme.css loads */
-:root{--ink:#0D0D11;--surface:#16161C;--surface-2:#1E1E26;--surface-3:#26262F;--paper:#F3F1ED;--muted:#97949E;--muted-2:#6B6874;--magenta:#FF3D68;--magenta-dim:#C22C4E;--cyan:#2EE6C8;--line:rgba(255,255,255,0.08);--line-strong:rgba(255,255,255,0.16);--radius-sm:10px;--radius-md:16px;--radius-lg:24px;--radius-frame:28px;}
-html,body{background:#0D0D11;color:#F3F1ED;}
-.sidebar{transform:translateX(100%);transition:transform .3s cubic-bezier(.4,0,.2,1);background:#16161C;border-left:1px solid rgba(255,255,255,0.08);}
+:root{--ink:#F4F5FA;--surface:#FFFFFF;--surface-2:#EEF0F7;--surface-3:#DEE2EF;--paper:#17171F;--muted:#5E5B6B;--muted-2:#8A8798;--magenta:#FE2C55;--magenta-dim:#D61F45;--cyan:#0EA5B7;--line:rgba(23,23,31,0.09);--line-strong:rgba(23,23,31,0.18);--radius-sm:10px;--radius-md:16px;--radius-lg:24px;--radius-frame:28px;}
+html,body{background:#F4F5FA;color:#17171F;}
+.sidebar{transform:translateX(100%);transition:transform .3s cubic-bezier(.4,0,.2,1);background:#FFFFFF;border-left:1px solid rgba(23,23,31,0.09);}
 .sidebar.open{transform:translateX(0);}
-.sidebar-overlay{opacity:0;pointer-events:none;transition:opacity .3s ease;background:rgba(0,0,0,.6);}
+.sidebar-overlay{opacity:0;pointer-events:none;transition:opacity .3s ease;background:rgba(20,20,35,.45);}
 .sidebar-overlay.open{opacity:1;pointer-events:all;}
 </style>
 <link rel="stylesheet" href="/assets/css/theme.css">
@@ -27,7 +40,7 @@ html,body{background:#0D0D11;color:#F3F1ED;}
   <div class="container mx-auto px-4 py-3 flex items-center justify-between">
     <a href="/" class="flex items-center gap-3">
       <div class="logo-mark"><i class="ri-focus-3-line text-lg"></i></div>
-      <span class="font-display text-xl font-bold">S-S TIK</span>
+      <span class="font-display text-xl font-bold">SHUVO TikTok</span>
     </a>
     <nav class="hidden md:flex items-center gap-8">
       <a href="/" class="nav-link active">Home</a>
@@ -48,7 +61,7 @@ html,body{background:#0D0D11;color:#F3F1ED;}
     <div class="flex items-center justify-between mb-8">
       <div class="flex items-center gap-3">
         <div class="logo-mark"><i class="ri-focus-3-line text-lg"></i></div>
-        <span class="font-display text-lg font-bold">S-S TIK</span>
+        <span class="font-display text-lg font-bold">SHUVO TikTok</span>
       </div>
       <button class="text-2xl btn-ghost" onclick="toggleSidebar()" aria-label="Close menu"><i class="ri-close-line"></i></button>
     </div>
@@ -88,6 +101,10 @@ html,body{background:#0D0D11;color:#F3F1ED;}
           autocomplete="off"
         >
         <span class="vf-bl"></span><span class="vf-br"></span>
+      </div>
+      <div class="flex gap-2 mb-4">
+        <button type="button" onclick="pasteUrl()" class="btn-secondary flex-1 py-2.5 text-sm flex items-center justify-center gap-2"><i class="ri-clipboard-line"></i> Paste Link</button>
+        <button type="button" onclick="clearUrl()" class="btn-secondary flex-1 py-2.5 text-sm flex items-center justify-center gap-2"><i class="ri-delete-back-2-line"></i> Clear</button>
       </div>
 
       <button onclick="processDownload()" id="downloadBtn" class="btn-primary w-full py-4 flex items-center justify-center gap-2 text-base">
@@ -171,10 +188,11 @@ html,body{background:#0D0D11;color:#F3F1ED;}
 
         <div class="surface-2 p-4 flex items-center gap-3">
           <i class="ri-music-2-line text-[var(--muted)] text-xl"></i>
-          <div class="min-w-0">
+          <div class="min-w-0 flex-1">
             <p class="font-medium truncate" id="musicTitle">Original Sound</p>
             <p class="text-sm text-[var(--muted)] truncate" id="musicAuthor">Unknown Artist</p>
           </div>
+          <button id="musicDownloadBtn" style="display:none;" onclick="downloadMusic(this)" class="btn-primary px-4 py-2.5 text-sm flex items-center gap-2 flex-shrink-0"><i class="ri-download-2-line"></i> MP3</button>
         </div>
       </div>
     </div>
@@ -228,6 +246,20 @@ html,body{background:#0D0D11;color:#F3F1ED;}
   </div>
 </section>
 
+<!-- Developer -->
+<section class="py-10 px-4">
+  <div class="container mx-auto max-w-3xl">
+    <div class="surface p-6 flex flex-col sm:flex-row items-center gap-5 text-center sm:text-left">
+      <img src="/dev-avatar.svg" alt="Shuvo Ahmed" class="w-16 h-16 rounded-full" style="background:#EEF0F7;">
+      <div class="flex-1">
+        <h3 class="font-display font-bold text-lg">Developed by Shuvo Ahmed</h3>
+        <p class="text-sm text-[var(--muted)]">More free downloaders: YouTube, Facebook &amp; Instagram — check the links in the footer.</p>
+      </div>
+      <a href="https://t.me/shuvon1ss" target="_blank" rel="noopener" class="btn-primary px-5 py-3 text-sm flex items-center gap-2"><i class="ri-telegram-line"></i> Telegram</a>
+    </div>
+  </div>
+</section>
+
 <!-- Footer -->
 <footer class="site-footer mt-12">
   <div class="container mx-auto px-4 py-10">
@@ -235,7 +267,7 @@ html,body{background:#0D0D11;color:#F3F1ED;}
       <div class="md:col-span-2">
         <div class="flex items-center gap-3 mb-4">
           <div class="logo-mark"><i class="ri-focus-3-line text-lg"></i></div>
-          <span class="font-display text-xl font-bold">S-S TIK</span>
+          <span class="font-display text-xl font-bold">SHUVO TikTok</span>
         </div>
         <p class="text-[var(--muted)] max-w-md text-sm leading-relaxed">
           Free TikTok video &amp; photo downloader. Get HD files without watermark — fast and simple.<br>By Shuvo Ahmed
@@ -260,7 +292,7 @@ html,body{background:#0D0D11;color:#F3F1ED;}
       </div>
     </div>
     <div class="hairline-top pt-6 flex flex-col md:flex-row justify-between items-center gap-4">
-      <p class="text-sm text-[var(--muted-2)]">© 2026 S-S TIK. All rights reserved.</p>
+      <p class="text-sm text-[var(--muted-2)]">© 2026 SHUVO TikTok. All rights reserved.</p>
       <div class="flex gap-3">
         <a href="https://www.tiktok.com/@shuvonx9?_r=1&_t=ZS-959VdLcSmkG" class="social-icon" aria-label="TikTok"><i class="ri-tiktok-line"></i></a>
         <a href="https://www.facebook.com/shuvo.ahmead.7543" class="social-icon" aria-label="Facebook"><i class="ri-facebook-line"></i></a>
@@ -336,7 +368,7 @@ function displayResults(data) {
     document.getElementById('authorAvatar').src = data.author.avatar;
     document.getElementById('authorName').textContent = data.author.name;
     document.getElementById('authorUsername').textContent = '@' + data.author.id;
-    document.getElementById('authorFollowers').textContent = data.author.followers + ' followers';
+    document.getElementById('authorFollowers').textContent = data.author.followers ? data.author.followers + ' followers' : '';
 
     if (data.author.verified) {
         document.getElementById('verifiedBadge').style.display = 'block';
@@ -348,6 +380,8 @@ function displayResults(data) {
     document.getElementById('commentsCount').textContent = data.stats.comments;
     document.getElementById('viewsCount').textContent = data.stats.views;
     document.getElementById('sharesCount').textContent = data.stats.shares;
+    const musicBtn = document.getElementById('musicDownloadBtn');
+    if (musicBtn) musicBtn.style.display = (data.music && data.music.url) ? 'flex' : 'none';
     document.getElementById('musicTitle').textContent = data.music.title;
     document.getElementById('musicAuthor').textContent = data.music.author;
 
@@ -491,7 +525,7 @@ function generatePhotoDownloadButtons(data) {
 
     const allImagesBtn = document.createElement('button');
     allImagesBtn.className = 'btn-secondary w-full py-4 flex items-center justify-center gap-2';
-    allImagesBtn.innerHTML = `<i class="ri-folder-download-line"></i> Download All (${data.photos.count})`;
+    allImagesBtn.innerHTML = `<i class="ri-folder-download-line"></i> Download All (${data.photos.count} images)`;
     allImagesBtn.onclick = () => downloadAllImages(allImagesBtn, data.filename);
     qualityButtons.appendChild(allImagesBtn);
 
@@ -569,31 +603,29 @@ async function downloadCurrentImage(button, filename) {
 
 async function downloadAllImages(button, filename) {
     if (!currentMediaData || currentMediaData.type !== 'photos') return;
-
+    const images = currentMediaData.photos.images || [];
+    if (!images.length) return;
     button.disabled = true;
     const originalHTML = button.innerHTML;
-    button.innerHTML = '<i class="ri-loader-4-line animate-spin"></i> Downloading...';
-
     try {
-        const imageUrls = currentMediaData.photos.all_images_urls;
-        const downloadUrl = `/api/download-all-images?urls=${encodeURIComponent(JSON.stringify(imageUrls))}&filename=${encodeURIComponent(filename + '_all_images')}`;
-        const link = document.createElement('a');
-        link.href = downloadUrl;
-        link.download = `${filename}_all_images.zip`;
-        link.style.display = 'none';
-        document.body.appendChild(link);
-        link.click();
-
-        setTimeout(() => {
-            button.disabled = false;
-            button.innerHTML = originalHTML;
+        for (let i = 0; i < images.length; i++) {
+            button.innerHTML = `<i class="ri-loader-4-line animate-spin"></i> Downloading ${i + 1} of ${images.length}…`;
+            const imageFilename = `${filename}_photo_${i + 1}`;
+            const link = document.createElement('a');
+            link.href = `/api/direct-download?url=${encodeURIComponent(images[i].url)}&type=image&filename=${encodeURIComponent(imageFilename)}`;
+            link.download = `${imageFilename}.jpg`;
+            link.style.display = 'none';
+            document.body.appendChild(link);
+            link.click();
             document.body.removeChild(link);
-            showTemporaryMessage('Downloading all images', 'success');
-        }, 3000);
+            if (i < images.length - 1) await new Promise(r => setTimeout(r, 900));
+        }
+        showTemporaryMessage(`All ${images.length} images downloading`, 'success');
     } catch (err) {
+        showError('Download failed: ' + err.message);
+    } finally {
         button.disabled = false;
         button.innerHTML = originalHTML;
-        showError('Download failed: ' + err.message);
     }
 }
 
@@ -626,6 +658,30 @@ async function downloadPhotoPostVideo(button, filename) {
         button.innerHTML = originalHTML;
         showError('Download failed: ' + err.message);
     }
+}
+
+async function pasteUrl() {
+    try {
+        const text = await navigator.clipboard.readText();
+        if (text) { document.getElementById('tiktokUrl').value = text.trim(); showTemporaryMessage('Link pasted', 'success'); }
+        else showError('Clipboard is empty — copy a TikTok link first');
+    } catch (e) { showError('Paste not allowed by browser — long-press the field and tap Paste'); }
+}
+function clearUrl() { document.getElementById('tiktokUrl').value = ''; document.getElementById('tiktokUrl').focus(); }
+async function downloadMusic(button) {
+    if (!currentMediaData || !currentMediaData.music || !currentMediaData.music.url) return;
+    button.disabled = true;
+    const originalHTML = button.innerHTML;
+    button.innerHTML = '<i class="ri-loader-4-line animate-spin"></i>';
+    try {
+        const link = document.createElement('a');
+        link.href = `/api/direct-download?url=${encodeURIComponent(currentMediaData.music.url)}&type=audio&filename=${encodeURIComponent(currentMediaData.filename + '_music')}`;
+        link.download = `${currentMediaData.filename}_music.mp3`;
+        link.style.display = 'none';
+        document.body.appendChild(link); link.click(); document.body.removeChild(link);
+        showTemporaryMessage('MP3 download started', 'success');
+    } catch (err) { showError('Download failed: ' + err.message); }
+    finally { setTimeout(() => { button.disabled = false; button.innerHTML = originalHTML; }, 1500); }
 }
 
 function resetMediaState() {
@@ -661,6 +717,11 @@ function showError(message) {
 
 document.getElementById('tiktokUrl').addEventListener('keypress', function(e) {
     if (e.key === 'Enter') processDownload();
+});
+
+window.addEventListener('DOMContentLoaded', () => {
+    const q = new URLSearchParams(location.search).get('url') || new URLSearchParams(location.search).get('link');
+    if (q && q.includes('tiktok.com')) { document.getElementById('tiktokUrl').value = q; processDownload(); }
 });
 
 let touchStartX = 0;
