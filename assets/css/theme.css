@@ -205,3 +205,18 @@ a:focus-visible, button:focus-visible, input:focus-visible, textarea:focus-visib
   .play-icon i { font-size: 1.6rem; }
   .surface { box-shadow: 4px 4px 0 var(--border-ink); }
 }
+
+/* ---------- Logo image + More Downloaders dock ---------- */
+.logo-img { width: 40px; height: 40px; border-radius: 11px; border: 2px solid var(--border-ink); box-shadow: 2px 2px 0 var(--border-ink); display: block; }
+.logo-word { font-family: var(--font-display); font-weight: 800; letter-spacing: -0.02em; line-height: 1; }
+.logo-word .tk { color: var(--magenta); }
+.dock-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 14px; }
+@media (min-width: 768px) { .dock-grid { grid-template-columns: repeat(4, 1fr); } }
+.dock-tile { background: var(--surface); border: 2px solid var(--border-ink); border-radius: var(--radius-md); box-shadow: var(--shadow-pop-sm); padding: 18px 12px; text-align: center; display: flex; flex-direction: column; align-items: center; gap: 8px; transition: transform 0.12s ease, box-shadow 0.12s ease; }
+a.dock-tile:hover { transform: translate(-1px, -1px); box-shadow: 4px 4px 0 var(--border-ink); }
+.dock-tile .dicon { width: 48px; height: 48px; border: 2px solid var(--border-ink); border-radius: 14px; display: flex; align-items: center; justify-content: center; font-size: 1.5rem; box-shadow: var(--shadow-pop-sm); }
+.dock-tile .dname { font-family: var(--font-display); font-weight: 800; font-size: 0.98rem; }
+.dock-tile .ddesc { font-size: 0.75rem; color: var(--muted); font-weight: 600; }
+.dock-tile.here { background: var(--surface-2); }
+.dock-tile .here-badge { background: var(--yellow); border: 1.5px solid var(--border-ink); font-size: 0.65rem; font-weight: 800; letter-spacing: 0.05em; padding: 2px 9px; border-radius: 999px; }
+.dev-photo { width: 84px; height: 84px; border-radius: 50%; object-fit: cover; border: 2px solid var(--border-ink); box-shadow: var(--shadow-pop-sm); flex-shrink: 0; }

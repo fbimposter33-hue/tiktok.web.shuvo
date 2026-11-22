@@ -39,8 +39,8 @@ html,body{background:#FFF8F0;color:#16161D;}
 <header class="site-header sticky top-0 z-50">
   <div class="container mx-auto px-4 py-3 flex items-center justify-between">
     <a href="/" class="flex items-center gap-3">
-      <div class="logo-mark"><i class="ri-focus-3-line text-lg"></i></div>
-      <span class="font-display text-xl font-bold">SHUVO TikTok</span>
+      <img src="/favicon.svg" alt="SHUVO TikTok logo" class="logo-img">
+      <span class="logo-word text-xl">SHUVO <span class="tk">TikTok</span></span>
     </a>
     <nav class="hidden md:flex items-center gap-8">
       <a href="/" class="nav-link active">Home</a>
@@ -60,8 +60,8 @@ html,body{background:#FFF8F0;color:#16161D;}
   <div class="p-6 flex flex-col h-full">
     <div class="flex items-center justify-between mb-8">
       <div class="flex items-center gap-3">
-        <div class="logo-mark"><i class="ri-focus-3-line text-lg"></i></div>
-        <span class="font-display text-lg font-bold">SHUVO TikTok</span>
+        <img src="/favicon.svg" alt="SHUVO TikTok logo" class="logo-img">
+        <span class="logo-word text-lg">SHUVO <span class="tk">TikTok</span></span>
       </div>
       <button class="text-2xl btn-ghost" onclick="toggleSidebar()" aria-label="Close menu"><i class="ri-close-line"></i></button>
     </div>
@@ -278,11 +278,38 @@ html,body{background:#FFF8F0;color:#16161D;}
   </div>
 </section>
 
+<!-- More Downloaders -->
+<section class="py-10 px-4">
+  <div class="container mx-auto max-w-3xl">
+    <h2 class="font-display text-2xl md:text-3xl font-extrabold text-center mb-2">More Downloaders</h2>
+    <p class="text-center text-[var(--muted)] font-medium mb-8">All free, by Shuvo Ahmed &mdash; pick your platform:</p>
+    <div class="dock-grid">
+      <a class="dock-tile" href="https://saytd.vercel.app" target="_blank" rel="noopener">
+        <span class="dicon" style="background:#FF0000; color:#fff;"><i class="ri-youtube-fill"></i></span>
+        <span class="dname">YouTube</span><span class="ddesc">HD Video Downloader</span>
+      </a>
+      <a class="dock-tile" href="https://fb-video-downloader-byshuvo.vercel.app/" target="_blank" rel="noopener">
+        <span class="dicon" style="background:#1877F2; color:#fff;"><i class="ri-facebook-fill"></i></span>
+        <span class="dname">Facebook</span><span class="ddesc">Video Downloader</span>
+      </a>
+      <a class="dock-tile" href="https://sa-instagram-downloader.vercel.app" target="_blank" rel="noopener">
+        <span class="dicon" style="background:linear-gradient(45deg,#F58529,#DD2A7B,#8134AF); color:#fff;"><i class="ri-instagram-fill"></i></span>
+        <span class="dname">Instagram</span><span class="ddesc">Reels &amp; Photos</span>
+      </a>
+      <div class="dock-tile here">
+        <span class="dicon" style="background:#16161D; color:#fff;"><i class="ri-tiktok-fill"></i></span>
+        <span class="dname">TikTok</span><span class="ddesc">Video &amp; User Videos</span>
+        <span class="here-badge">YOU ARE HERE</span>
+      </div>
+    </div>
+  </div>
+</section>
+
 <!-- Developer -->
 <section class="py-10 px-4">
   <div class="container mx-auto max-w-3xl">
     <div class="surface p-6 flex flex-col sm:flex-row items-center gap-5 text-center sm:text-left">
-      <img src="/dev-avatar.svg" alt="Shuvo Ahmed" class="w-16 h-16 rounded-full" style="background:#EEF0F7;">
+      <img src="/dev-photo.jpg" alt="Shuvo Ahmed" class="dev-photo">
       <div class="flex-1">
         <h3 class="font-display font-bold text-lg">Developed by Shuvo Ahmed</h3>
         <p class="text-sm text-[var(--muted)]">More free downloaders: YouTube, Facebook &amp; Instagram — check the links in the footer.</p>
@@ -298,8 +325,8 @@ html,body{background:#FFF8F0;color:#16161D;}
     <div class="grid grid-cols-1 md:grid-cols-4 gap-8 mb-8">
       <div class="md:col-span-2">
         <div class="flex items-center gap-3 mb-4">
-          <div class="logo-mark"><i class="ri-focus-3-line text-lg"></i></div>
-          <span class="font-display text-xl font-bold">SHUVO TikTok</span>
+          <img src="/favicon.svg" alt="SHUVO TikTok logo" class="logo-img">
+          <span class="logo-word text-xl">SHUVO <span class="tk">TikTok</span></span>
         </div>
         <p class="text-[var(--muted)] max-w-md text-sm leading-relaxed">
           Free TikTok video &amp; photo downloader. Get HD files without watermark — fast and simple.<br>By Shuvo Ahmed
