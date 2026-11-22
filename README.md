@@ -6,7 +6,8 @@ Free TikTok video & photo downloader — no watermark, no signup. Paste a link, 
 
 - Download TikTok videos in HD or standard quality, without the watermark
 - Download photo-post carousels (single image or all at once)
-- Keeps original sound / music info
+- Keeps original sound / music info, with an MP3 download button
+- **User Videos mode:** enter any TikTok username (host.optikl.ink `/tiktok/user` API, browser-direct with a server-proxy fallback at `GET /api/user-videos`) and download from their video grid
 - 150+ rotating user agents for reliable fetching
 - Mobile-first, works on any screen size
 
@@ -61,7 +62,9 @@ The server starts on `http://localhost:3000` (or `$PORT` if set).
 
 ## Design System
 
-Light theme (soft off-white canvas #F4F5FA, white cards) with TikTok pink #FE2C55 ightarrow  orange ightarrow  cyan gradient primary buttons. Typography: Bricolage Grotesque (display), Inter (body), JetBrains Mono (stats).
+Light theme (soft off-white canvas #F4F5FA, white cards) with TikTok pink #FE2C55 
+ightarrow  orange 
+ightarrow  cyan gradient primary buttons. Typography: Bricolage Grotesque (display), Inter (body), JetBrains Mono (stats).
 
 ## Credits
 

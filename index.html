@@ -24,9 +24,9 @@
 <link href="https://cdn.jsdelivr.net/npm/remixicon@3.5.0/fonts/remixicon.css" rel="stylesheet">
 <style>
 /* critical fallback — ensures layout before theme.css loads */
-:root{--ink:#F4F5FA;--surface:#FFFFFF;--surface-2:#EEF0F7;--surface-3:#DEE2EF;--paper:#17171F;--muted:#5E5B6B;--muted-2:#8A8798;--magenta:#FE2C55;--magenta-dim:#D61F45;--cyan:#0EA5B7;--line:rgba(23,23,31,0.09);--line-strong:rgba(23,23,31,0.18);--radius-sm:10px;--radius-md:16px;--radius-lg:24px;--radius-frame:28px;}
-html,body{background:#F4F5FA;color:#17171F;}
-.sidebar{transform:translateX(100%);transition:transform .3s cubic-bezier(.4,0,.2,1);background:#FFFFFF;border-left:1px solid rgba(23,23,31,0.09);}
+:root{--ink:#FFF8F0;--surface:#FFFFFF;--surface-2:#FFF1E3;--surface-3:#FFE0CB;--paper:#16161D;--muted:#5E594F;--muted-2:#9A937F;--magenta:#FE2C55;--magenta-dim:#D61F45;--cyan:#00A8B5;--line:rgba(22,22,29,0.12);--line-strong:#16161D;--radius-sm:12px;--radius-md:18px;--radius-lg:26px;--radius-frame:28px;}
+html,body{background:#FFF8F0;color:#16161D;}
+.sidebar{transform:translateX(100%);transition:transform .3s cubic-bezier(.4,0,.2,1);background:#FFFFFF;border-left:2px solid #16161D;}
 .sidebar.open{transform:translateX(0);}
 .sidebar-overlay{opacity:0;pointer-events:none;transition:opacity .3s ease;background:rgba(20,20,35,.45);}
 .sidebar-overlay.open{opacity:1;pointer-events:all;}
@@ -76,52 +76,84 @@ html,body{background:#F4F5FA;color:#17171F;}
 </div>
 
 <!-- Hero + Tool -->
-<section class="py-14 px-4">
+<section class="pt-12 pb-6 px-4">
   <div class="container mx-auto max-w-3xl">
-    <div class="text-center mb-10">
-      <h1 class="font-display text-4xl md:text-5xl font-bold mb-4 leading-tight">
-        Save any TikTok,
-        <span class="split-text block" data-text="clean and unmarked.">clean and unmarked.</span>
+    <div class="text-center mb-8">
+      <span class="chip"><i class="ri-flashlight-fill"></i> FREE &bull; NO WATERMARK &bull; HD</span>
+      <h1 class="font-display text-5xl md:text-6xl font-extrabold mb-4 leading-[1.05] mt-6">
+        TikTok saved,
+        <span class="split-text block" data-text="clean &amp; poppin&rsquo;.">clean &amp; poppin&rsquo;.</span>
       </h1>
-      <p class="text-[var(--muted)] text-lg max-w-xl mx-auto">Paste the link, we strip the watermark, you get the file — video, photos, or the original sound.</p>
+      <p class="text-[var(--muted)] text-lg max-w-xl mx-auto font-medium">Paste a link for a watermark-free video, photos or MP3 &mdash; or type a username and grab any of their videos.</p>
     </div>
+  </div>
+</section>
 
+<div class="marquee-wrap mb-10" aria-hidden="true">
+  <div class="marquee" id="marqueeTrack"></div>
+</div>
+
+<section class="px-4 pb-4">
+  <div class="container mx-auto max-w-3xl">
     <!-- Download Tool -->
     <div class="surface p-6 md:p-8 mb-8">
-      <label for="tiktokUrl" class="block font-medium mb-3 text-sm text-[var(--muted)] uppercase tracking-wide">TikTok video URL</label>
-
-      <div class="url-field viewfinder flex items-center gap-2 px-4 py-1 mb-4">
-        <i class="ri-links-line text-[var(--muted)]"></i>
-        <input
-          type="url"
-          id="tiktokUrl"
-          placeholder="https://www.tiktok.com/@username/video/..."
-          class="py-3"
-          enterkeyhint="go"
-          autocomplete="off"
-        >
-        <span class="vf-bl"></span><span class="vf-br"></span>
-      </div>
-      <div class="flex gap-2 mb-4">
-        <button type="button" onclick="pasteUrl()" class="btn-secondary flex-1 py-2.5 text-sm flex items-center justify-center gap-2"><i class="ri-clipboard-line"></i> Paste Link</button>
-        <button type="button" onclick="clearUrl()" class="btn-secondary flex-1 py-2.5 text-sm flex items-center justify-center gap-2"><i class="ri-delete-back-2-line"></i> Clear</button>
+      <div class="mode-tabs mb-6" role="tablist">
+        <button class="mode-tab active" id="tabLink" onclick="switchMode('link')" role="tab"><i class="ri-link text-lg"></i> Video Link</button>
+        <button class="mode-tab" id="tabUser" onclick="switchMode('user')" role="tab"><i class="ri-user-search-line text-lg"></i> User Videos</button>
       </div>
 
-      <button onclick="processDownload()" id="downloadBtn" class="btn-primary w-full py-4 flex items-center justify-center gap-2 text-base">
-        <i class="ri-download-cloud-2-line text-lg"></i>
-        Get Download Links
-      </button>
+      <!-- LINK MODE -->
+      <div id="linkPanel">
+        <label for="tiktokUrl" class="block font-bold mb-3 text-sm uppercase tracking-wide">TikTok video URL</label>
+        <div class="url-field viewfinder flex items-center gap-2 px-4 py-1 mb-4">
+          <i class="ri-links-line text-[var(--muted)]"></i>
+          <input type="url" id="tiktokUrl" placeholder="https://www.tiktok.com/@username/video/..." class="py-3" enterkeyhint="go" autocomplete="off">
+          <span class="vf-bl"></span><span class="vf-br"></span>
+        </div>
+        <div class="flex gap-2 mb-4">
+          <button type="button" onclick="pasteUrl()" class="btn-secondary flex-1 py-2.5 text-sm flex items-center justify-center gap-2"><i class="ri-clipboard-line"></i> Paste Link</button>
+          <button type="button" onclick="clearUrl()" class="btn-secondary flex-1 py-2.5 text-sm flex items-center justify-center gap-2"><i class="ri-delete-back-2-line"></i> Clear</button>
+        </div>
+        <button onclick="processDownload()" id="downloadBtn" class="btn-primary w-full py-4 flex items-center justify-center gap-2 text-base">
+          <i class="ri-download-cloud-2-line text-lg"></i> Get Download Links
+        </button>
+      </div>
 
-      <!-- Loading State -->
+      <!-- USER MODE -->
+      <div id="userPanel" style="display:none;">
+        <label for="usernameInput" class="block font-bold mb-3 text-sm uppercase tracking-wide">TikTok username</label>
+        <div class="flex flex-col sm:flex-row gap-3 mb-4">
+          <div class="url-field flex items-center gap-2 px-4 py-1 flex-1">
+            <i class="ri-at-line text-[var(--muted)]"></i>
+            <input type="text" id="usernameInput" placeholder="username (without @)" class="py-3" enterkeyhint="search" autocomplete="off">
+          </div>
+          <select id="limitSelect" class="pop-select" aria-label="Number of videos">
+            <option value="10">10 videos</option>
+            <option value="20" selected>20 videos</option>
+            <option value="30">30 videos</option>
+            <option value="50">50 videos</option>
+          </select>
+        </div>
+        <button onclick="searchUserVideos()" id="userSearchBtn" class="btn-primary w-full py-4 flex items-center justify-center gap-2 text-base">
+          <i class="ri-search-eye-line text-lg"></i> Find Videos
+        </button>
+        <div id="userLoading" class="hidden text-center py-8">
+          <div class="loading-ring mx-auto mb-4"></div>
+          <p class="text-[var(--muted)] font-medium">Fetching @<span id="userLoadingName"></span>&rsquo;s videos&hellip; (5&ndash;15s)</p>
+        </div>
+        <div id="userResults" class="mt-6"></div>
+      </div>
+
+      <!-- Loading State (link mode) -->
       <div id="loading" class="hidden text-center py-8">
         <div class="loading-ring mx-auto mb-4"></div>
-        <p class="text-[var(--muted)]">Fetching your media…</p>
+        <p class="text-[var(--muted)] font-medium">Fetching your media&hellip;</p>
       </div>
 
       <!-- Error State -->
-      <div id="error" class="hidden mt-4 p-4 border border-[var(--magenta)] rounded-[var(--radius-sm)] flex items-center gap-3">
+      <div id="error" class="hidden mt-4 p-4 rounded-[var(--radius-sm)] flex items-center gap-3" style="border:2px solid var(--border-ink); background:#FFE9EE;">
         <i class="ri-error-warning-line text-[var(--magenta)] text-xl flex-shrink-0"></i>
-        <p class="text-sm" id="errorMessage"></p>
+        <p class="text-sm font-medium" id="errorMessage"></p>
       </div>
     </div>
   </div>
@@ -228,17 +260,17 @@ html,body{background:#F4F5FA;color:#17171F;}
   <div class="container mx-auto max-w-3xl">
     <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
       <div class="surface p-6 text-center">
-        <i class="ri-hd-line text-2xl text-[var(--cyan)] mb-3 block"></i>
+        <span class="icon-chip cyan mb-3"><i class="ri-hd-line text-2xl"></i></span>
         <h3 class="font-semibold mb-1">HD quality</h3>
         <p class="text-sm text-[var(--muted)]">Original resolution, no re-compression.</p>
       </div>
       <div class="surface p-6 text-center">
-        <i class="ri-water-flash-line text-2xl text-[var(--magenta)] mb-3 block"></i>
+        <span class="icon-chip pink mb-3"><i class="ri-water-flash-line text-2xl"></i></span>
         <h3 class="font-semibold mb-1">No watermark</h3>
         <p class="text-sm text-[var(--muted)]">Clean footage, no logo overlay.</p>
       </div>
       <div class="surface p-6 text-center">
-        <i class="ri-flashlight-line text-2xl text-[var(--cyan)] mb-3 block"></i>
+        <span class="icon-chip yellow mb-3"><i class="ri-flashlight-line text-2xl"></i></span>
         <h3 class="font-semibold mb-1">Fast processing</h3>
         <p class="text-sm text-[var(--muted)]">Rotating request identities for reliable fetches.</p>
       </div>
@@ -723,6 +755,76 @@ window.addEventListener('DOMContentLoaded', () => {
     const q = new URLSearchParams(location.search).get('url') || new URLSearchParams(location.search).get('link');
     if (q && q.includes('tiktok.com')) { document.getElementById('tiktokUrl').value = q; processDownload(); }
 });
+
+
+// ---------- Marquee ----------
+(function(){ const items='NO WATERMARK ✦ HD VIDEO ✦ PHOTO POSTS ✦ MP3 SOUND ✦ USER VIDEOS ✦ FREE FOREVER ✦ '; const track=document.getElementById('marqueeTrack'); if(track){ const half='<span>'+items.replaceAll('✦','<span class="dot-pink">✦</span>')+'</span>'; track.innerHTML=half+half; } })();
+
+// ---------- Mode switch ----------
+function switchMode(mode){
+  document.getElementById('tabLink').classList.toggle('active', mode==='link');
+  document.getElementById('tabUser').classList.toggle('active', mode==='user');
+  document.getElementById('linkPanel').style.display = mode==='link' ? 'block' : 'none';
+  document.getElementById('userPanel').style.display = mode==='user' ? 'block' : 'none';
+  document.getElementById('error').classList.add('hidden');
+}
+
+// ---------- User Videos (host.optikl.ink /tiktok/user) ----------
+function fmtViews(n){ if(n==null) return '0'; n=Number(n); if(n>=1e6) return (n/1e6).toFixed(1)+'M'; if(n>=1e3) return (n/1e3).toFixed(1)+'K'; return String(n); }
+function fmtDur(s){ s=Number(s)||0; return Math.floor(s/60)+':'+String(s%60).padStart(2,'0'); }
+function escHtml(x){ const d=document.createElement('div'); d.textContent=x||''; return d.innerHTML; }
+
+async function fetchUserVideos(username, limit){
+  const direct = 'https://host.optikl.ink/tiktok/user?username='+encodeURIComponent(username)+'&limit='+encodeURIComponent(limit);
+  try { const r = await fetch(direct); const j = await r.json(); if (j && j.success) return j; if (j && j.message) throw new Error(j.message); } catch(e) { if (e.message && !/fetch|network|load failed/i.test(e.message)) throw e; }
+  const r2 = await fetch('/api/user-videos?username='+encodeURIComponent(username)+'&limit='+encodeURIComponent(limit));
+  const j2 = await r2.json();
+  if (!j2.success) throw new Error(j2.error || 'Failed to fetch user videos');
+  return j2;
+}
+
+async function searchUserVideos(){
+  const input = document.getElementById('usernameInput');
+  const btn = document.getElementById('userSearchBtn');
+  const loading = document.getElementById('userLoading');
+  const results = document.getElementById('userResults');
+  const username = input.value.trim().replace(/^@+/, '');
+  if (!username) { showError('Please enter a TikTok username'); return; }
+  document.getElementById('userLoadingName').textContent = username;
+  document.getElementById('error').classList.add('hidden');
+  results.innerHTML = '';
+  loading.classList.remove('hidden');
+  btn.disabled = true;
+  try {
+    const data = await fetchUserVideos(username, document.getElementById('limitSelect').value);
+    const videos = (data.data && data.data.videos) || [];
+    if (!videos.length) { showError('No videos found for @' + username); return; }
+    const grid = document.createElement('div'); grid.className = 'video-grid';
+    videos.forEach(v => {
+      const card = document.createElement('div'); card.className = 'video-card';
+      card.innerHTML = '<div class="thumb"><img src="'+escHtml(v.thumbnail)+'" alt="" loading="lazy" onerror="this.style.display=\'none\'"><span class="views"><i class="ri-eye-line"></i> '+fmtViews(v.viewCount)+'</span><span class="duration">'+fmtDur(v.duration)+'</span></div>'
+        + '<div class="p-3"><p class="vtitle">'+escHtml(v.title || 'TikTok video')+'</p></div>'
+        + '<button class="dl-btn"><i class="ri-download-cloud-2-line"></i> Download</button>';
+      card.querySelector('.dl-btn').onclick = () => loadUserVideo(v.url);
+      grid.appendChild(card);
+    });
+    const head = document.createElement('p');
+    head.className = 'font-bold mb-4'; head.innerHTML = '@'+escHtml(data.data.username || username)+' &mdash; '+videos.length+' videos. Tap Download on any video:';
+    results.appendChild(head); results.appendChild(grid);
+  } catch(err) {
+    let msg = err.message || 'Failed to fetch user videos';
+    if (/secondary user ID|extract/i.test(msg)) msg = 'User "@' + username + '" not found. Check the username and try again.';
+    showError(msg);
+  } finally { loading.classList.add('hidden'); btn.disabled = false; }
+}
+
+function loadUserVideo(url){
+  switchMode('link');
+  document.getElementById('tiktokUrl').value = url;
+  processDownload();
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+document.getElementById('usernameInput').addEventListener('keypress', function(e){ if (e.key === 'Enter') searchUserVideos(); });
 
 let touchStartX = 0;
 document.getElementById('photoGallery').addEventListener('touchstart', e => {
