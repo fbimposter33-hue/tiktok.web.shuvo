@@ -234,7 +234,114 @@ a.dock-tile:hover { transform: translate(-1px, -1px); box-shadow: 4px 4px 0 var(
 .dock-tile .ddesc { font-size: 0.75rem; color: var(--muted); font-weight: 600; }
 .dock-tile.here { background: var(--surface-2); }
 .dock-tile .here-badge { background: var(--yellow); border: 1.5px solid var(--border-ink); font-size: 0.65rem; font-weight: 800; letter-spacing: 0.05em; padding: 2px 9px; border-radius: 999px; }
-.dev-photo { width: 84px; height: 84px; border-radius: 50%; object-fit: cover; border: 2px solid var(--border-ink); box-shadow: var(--shadow-pop-sm); flex-shrink: 0; }`;
+.dev-photo { width: 84px; height: 84px; border-radius: 50%; object-fit: cover; border: 2px solid var(--border-ink); box-shadow: var(--shadow-pop-sm); flex-shrink: 0; }
+/* ============================================================
+   sa-anim-r3 — Motion graphics + desktop polish (2026-12-16)
+   Flat colour stripes, sticker pops, overshoot reveals.
+   Library-free. prefers-reduced-motion respected below.
+   ============================================================ */
+
+/* Flat paper (dot-grid removed per design rule) + solid header (no glass) */
+body { background-image: none; }
+.site-header { background: var(--ink); backdrop-filter: none; }
+
+/* ---------- Intro colour-stripe wipe ---------- */
+.sa-intro { position: fixed; inset: 0; z-index: 90; pointer-events: none; display: flex; }
+.sa-intro span { flex: 1; transform-origin: top; animation: saStripeOut 0.65s cubic-bezier(0.7, 0, 0.2, 1) forwards; }
+.sa-intro span:nth-child(1) { background: var(--magenta); animation-delay: 0.05s; }
+.sa-intro span:nth-child(2) { background: var(--yellow); animation-delay: 0.16s; }
+.sa-intro span:nth-child(3) { background: var(--cyan-bright); animation-delay: 0.27s; }
+.sa-intro span:nth-child(4) { background: var(--border-ink); animation-delay: 0.38s; }
+@keyframes saStripeOut { to { transform: scaleY(0); } }
+
+/* ---------- Scroll progress ---------- */
+.sa-progress { position: fixed; top: 0; left: 0; height: 4px; width: 0; background: var(--magenta); z-index: 80; }
+
+/* ---------- Header / logo / nav ---------- */
+@keyframes saHeaderIn { from { transform: translateY(-110%); } to { transform: translateY(0); } }
+.site-header { animation: saHeaderIn 0.55s cubic-bezier(0.34, 1.4, 0.64, 1) 0.25s backwards; }
+@keyframes saLogoPop { 0% { transform: scale(0) rotate(-24deg); } 70% { transform: scale(1.18) rotate(6deg); } 100% { transform: scale(1) rotate(0); } }
+.logo-img { animation: saLogoPop 0.6s cubic-bezier(0.34, 1.56, 0.64, 1) 0.45s backwards; }
+.nav-link::before { content: ''; position: absolute; left: 0; right: 0; bottom: -6px; height: 4px; background: var(--yellow); border-radius: 4px; transform: scaleX(0); transform-origin: left; transition: transform 0.25s cubic-bezier(0.34, 1.56, 0.64, 1); }
+.nav-link:hover::before { transform: scaleX(1); }
+
+/* ---------- Reveal system (JS adds .sa-rv, IO adds .sa-in) ---------- */
+.sa-rv { opacity: 0; transform: translateY(56px) scale(0.96); transition: opacity 0.55s ease, transform 0.7s cubic-bezier(0.34, 1.45, 0.64, 1); transition-delay: var(--d, 0ms); will-change: transform, opacity; }
+.sa-rv.sa-l { transform: translateX(-64px) rotate(-1.2deg); }
+.sa-rv.sa-rr { transform: translateX(64px) rotate(1.2deg); }
+.sa-rv.sa-pop { transform: scale(0.7) rotate(-3deg); }
+.sa-rv.sa-in { opacity: 1; transform: none; }
+
+/* Sticker children pop when their card lands */
+@keyframes saStickerPop { 0% { transform: scale(0) rotate(-16deg); } 70% { transform: scale(1.25) rotate(5deg); } 100% { transform: scale(1) rotate(0); } }
+.sa-in .step-num, .sa-in .icon-chip, .sa-in .dicon, .sa-in .here-badge, .sa-in .dev-photo { animation: saStickerPop 0.55s cubic-bezier(0.34, 1.56, 0.64, 1) backwards; animation-delay: calc(var(--d, 0ms) + 180ms); }
+
+/* ---------- Hero ---------- */
+.chip { animation: saStickerPop 0.6s cubic-bezier(0.34, 1.56, 0.64, 1) 0.55s backwards, saBob 2.6s ease-in-out 1.4s infinite; }
+@keyframes saBob { 0%, 100% { transform: rotate(-1.5deg) translateY(0); } 50% { transform: rotate(-1.5deg) translateY(-5px); } }
+h1 .split-text { width: fit-content; margin-inline: auto; }
+h1 .split-text, h1.split-text { background-image: linear-gradient(var(--yellow), var(--yellow)); background-repeat: no-repeat; background-position: 0 92%; background-size: 0% 0.18em; animation: saHighlight 0.7s cubic-bezier(0.7, 0, 0.2, 1) 1.05s forwards; padding: 0 0.08em; }
+@keyframes saHighlight { to { background-size: 100% 0.18em; } }
+
+/* Section titles: underline wipe */
+h2.sa-rv::after { content: ''; display: block; width: 76px; height: 6px; margin: 12px auto 0; background: var(--magenta); border-radius: 6px; transform: scaleX(0); transform-origin: left; transition: transform 0.6s cubic-bezier(0.7, 0, 0.2, 1); transition-delay: calc(var(--d, 0ms) + 250ms); }
+h2.sa-rv.sa-in::after { transform: scaleX(1); }
+h2.sa-rv.text-left::after, .text-left h2.sa-rv::after { margin-left: 0; }
+
+/* ---------- Marquee ticker ---------- */
+@keyframes saMarqueeIn { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0 0 0 0); } }
+.marquee-wrap { animation: saMarqueeIn 0.8s cubic-bezier(0.7, 0, 0.2, 1) 0.75s backwards; }
+.marquee { animation-duration: 15s; }
+.marquee-wrap:hover .marquee { animation-play-state: paused; }
+
+/* ---------- Buttons: shine sweep + squash ---------- */
+.btn-primary { position: relative; overflow: hidden; }
+.btn-primary::after { content: ''; position: absolute; top: 0; bottom: 0; left: -80%; width: 45%; background: rgba(255, 255, 255, 0.35); transform: skewX(-20deg); animation: saShine 2.8s ease-in-out infinite; pointer-events: none; }
+@keyframes saShine { 0%, 55% { left: -80%; } 85%, 100% { left: 130%; } }
+.mode-tab:active, .btn-secondary:active { transform: scale(0.96); }
+.mode-tab.active { animation: saTabPop 0.35s cubic-bezier(0.34, 1.56, 0.64, 1); }
+@keyframes saTabPop { 0% { transform: scale(0.92); } 60% { transform: scale(1.04); } 100% { transform: scale(1); } }
+a.dock-tile:hover { transform: translate(-2px, -3px) rotate(-0.6deg); box-shadow: 6px 6px 0 var(--border-ink); }
+
+/* ---------- Dynamic results / cards / toast / error ---------- */
+@keyframes saCardIn { 0% { opacity: 0; transform: translateY(44px) scale(0.92) rotate(-1deg); } 100% { opacity: 1; transform: none; } }
+.video-card.sa-card-in { animation: saCardIn 0.55s cubic-bezier(0.34, 1.45, 0.64, 1) backwards; animation-delay: var(--d, 0ms); }
+#qualityButtons > button { animation: saCardIn 0.5s cubic-bezier(0.34, 1.45, 0.64, 1) backwards; }
+#qualityButtons > button:nth-child(2) { animation-delay: 90ms; }
+#qualityButtons > button:nth-child(3) { animation-delay: 180ms; }
+#results:not(.hidden) > div { animation: saCardIn 0.6s cubic-bezier(0.34, 1.35, 0.64, 1) backwards; }
+.toast { animation: saToastIn 0.45s cubic-bezier(0.34, 1.56, 0.64, 1) backwards; }
+@keyframes saToastIn { from { opacity: 0; transform: translate(-50%, -26px) scale(0.85); } to { opacity: 1; transform: translate(-50%, 0) scale(1); } }
+#error:not(.hidden) { animation: saShake 0.45s ease; }
+@keyframes saShake { 0%, 100% { transform: translateX(0); } 25% { transform: translateX(-7px); } 55% { transform: translateX(6px); } 80% { transform: translateX(-3px); } }
+.play-icon { animation: saPlayPulse 1.8s ease-in-out infinite; }
+@keyframes saPlayPulse { 0%, 100% { box-shadow: 4px 4px 0 var(--border-ink); } 50% { box-shadow: 7px 7px 0 var(--border-ink); } }
+
+/* ---------- Desktop polish (phone layout untouched) ---------- */
+@media (min-width: 1024px) {
+  .container.sa-shell { max-width: 64rem; }
+  h1.font-display { font-size: 4.6rem; line-height: 1.02; }
+  h2.font-display { font-size: 2.4rem; }
+  .sa-tool { padding: 2.5rem; }
+  .video-grid { grid-template-columns: repeat(4, 1fr); }
+  .video-content, .photo-gallery { height: 540px; }
+  .dock-tile { padding: 26px 14px; }
+  .dock-tile .dicon { width: 58px; height: 58px; font-size: 1.8rem; }
+  .nav-link { font-size: 1rem; }
+  .logo-word { font-size: 1.35rem; }
+}
+@media (min-width: 1440px) {
+  h1.font-display { font-size: 5rem; }
+}
+
+/* ---------- Reduced motion ---------- */
+@media (prefers-reduced-motion: reduce) {
+  .sa-intro, .sa-progress { display: none !important; }
+  .sa-rv { opacity: 1 !important; transform: none !important; transition: none !important; }
+  .chip, .btn-primary::after, .play-icon, .marquee { animation: none !important; }
+  h1 .split-text { background-size: 100% 0.18em; animation: none; }
+}
+`;
 const SITE_JS   = `// Shared site behavior: mobile sidebar toggle + active nav state
 function toggleSidebar() {
   const sidebar = document.querySelector('.sidebar');
@@ -256,6 +363,131 @@ document.addEventListener('DOMContentLoaded', () => {
     }
   });
 });
+
+// sa-anim-r3 — motion graphics (2026-12-16). Animation only; no download logic.
+(function () {
+  var reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  // Intro stripes cleanup + scroll progress bar
+  var intro = document.querySelector('.sa-intro');
+  if (intro) setTimeout(function () { intro.remove(); }, reduced ? 0 : 1300);
+  if (!reduced) {
+    var bar = document.createElement('div');
+    bar.className = 'sa-progress';
+    document.body.appendChild(bar);
+    var ticking = false;
+    window.addEventListener('scroll', function () {
+      if (ticking) return; ticking = true;
+      requestAnimationFrame(function () {
+        var max = document.documentElement.scrollHeight - innerHeight;
+        bar.style.width = (max > 0 ? (scrollY / max) * 100 : 0) + '%';
+        ticking = false;
+      });
+    }, { passive: true });
+  }
+
+  // Reveal tagging: hero first (staggered on load), then cards/sections on scroll.
+  function tag(el, variant, delay) {
+    if (!el || el.classList.contains('sa-rv')) return null;
+    el.classList.add('sa-rv');
+    if (variant) el.classList.add(variant);
+    el.style.setProperty('--d', delay + 'ms');
+    return el;
+  }
+  var heroBits = document.querySelectorAll('section .chip, section h1, section h1 + p');
+  heroBits.forEach(function (el, i) { tag(el, i === 0 ? 'sa-pop' : '', 450 + i * 160); });
+
+  var groups = [
+    'section h2',
+    '.mode-tabs',
+    '#linkPanel, #userPanel',
+    'section .grid > .surface',
+    '.dock-tile',
+    '.dev-photo'
+  ];
+  var seen = new Set();
+  groups.forEach(function (sel) {
+    document.querySelectorAll(sel).forEach(function (el) {
+      if (seen.has(el)) return; seen.add(el);
+      var sibs = el.parentElement ? Array.prototype.indexOf.call(el.parentElement.children, el) : 0;
+      var variant = el.classList.contains('dock-tile') ? 'sa-pop' : (sibs % 3 === 0 ? 'sa-l' : (sibs % 3 === 2 ? 'sa-rr' : ''));
+      tag(el, variant, Math.min(sibs, 5) * 110);
+    });
+  });
+  // Developer card + footer blocks
+  document.querySelectorAll('.dev-photo').forEach(function (img) {
+    var card = img.closest('.surface'); if (card) tag(card, 'sa-l', 0);
+  });
+  document.querySelectorAll('.site-footer .grid > div').forEach(function (el, i) {
+    tag(el, '', i * 110);
+  });
+  // Tool card overshoot slide-up on load
+  var tool = document.querySelector('.sa-tool');
+  if (tool) tag(tool, '', 700);
+
+  var reveals = document.querySelectorAll('.sa-rv');
+  if (reduced || !('IntersectionObserver' in window)) {
+    reveals.forEach(function (el) { el.classList.add('sa-in'); });
+  } else {
+    var io = new IntersectionObserver(function (entries) {
+      entries.forEach(function (e) {
+        if (e.isIntersecting) { e.target.classList.add('sa-in'); io.unobserve(e.target); }
+      });
+    }, { threshold: 0.12, rootMargin: '0px 0px -6% 0px' });
+    reveals.forEach(function (el) { io.observe(el); });
+    // Safety: never leave anything hidden
+    setTimeout(function () {
+      reveals.forEach(function (el) { el.classList.add('sa-in'); });
+    }, 6000);
+  }
+
+  // User-video cards: staggered entrance when results render (real data, untouched)
+  var userResults = document.getElementById('userResults');
+  if (userResults && !reduced) {
+    new MutationObserver(function () {
+      userResults.querySelectorAll('.video-card:not(.sa-card-in)').forEach(function (card, i) {
+        card.style.setProperty('--d', Math.min(i, 11) * 70 + 'ms');
+        card.classList.add('sa-card-in');
+      });
+    }).observe(userResults, { childList: true, subtree: true });
+  }
+
+  // Result stats count-up on the real numbers the API returned (format preserved)
+  var results = document.getElementById('results');
+  if (results && !reduced) {
+    var countedFor = '';
+    new MutationObserver(function () {
+      if (results.classList.contains('hidden')) return;
+      var key = ['likesCount', 'commentsCount', 'viewsCount', 'sharesCount']
+        .map(function (id) { var n = document.getElementById(id); return n ? n.textContent : ''; }).join('|');
+      if (!key || key === countedFor) return;
+      countedFor = key;
+      ['likesCount', 'commentsCount', 'viewsCount', 'sharesCount'].forEach(function (id, idx) {
+        var el = document.getElementById(id); if (!el) return;
+        var m = String(el.textContent).trim().match(/^([\d,]*\.?\d+)\s*([KMB]?)$/i);
+        if (!m) return;
+        var target = parseFloat(m[1].replace(/,/g, ''));
+        var suffix = m[2] || '';
+        var decimals = (m[1].split('.')[1] || '').length;
+        if (!isFinite(target) || target <= 0) return;
+        var start = null, dur = 1100;
+        setTimeout(function () {
+          function step(ts) {
+            if (!start) start = ts;
+            var p = Math.min((ts - start) / dur, 1);
+            var eased = 1 - Math.pow(1 - p, 3);
+            var val = target * eased;
+            el.textContent = (decimals ? val.toFixed(decimals)
+              : Math.round(val).toLocaleString('en-US')) + suffix;
+            if (p < 1) requestAnimationFrame(step);
+            else el.textContent = m[1] + suffix;
+          }
+          requestAnimationFrame(step);
+        }, idx * 120);
+      });
+    }).observe(results, { attributes: true, attributeFilter: ['class'] });
+  }
+})();
 `;
 
 app.get('/assets/css/theme.css', (req, res) => {

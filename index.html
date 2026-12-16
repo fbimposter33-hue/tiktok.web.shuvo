@@ -31,13 +31,14 @@ html,body{background:#FFF8F0;color:#16161D;}
 .sidebar-overlay{opacity:0;pointer-events:none;transition:opacity .3s ease;background:rgba(20,20,35,.45);}
 .sidebar-overlay.open{opacity:1;pointer-events:all;}
 </style>
-<link rel="stylesheet" href="/assets/css/theme.css">
+<link rel="stylesheet" href="/assets/css/theme.css?v=r3-20261216">
 </head>
 <body class="min-h-screen">
+<div class="sa-intro" aria-hidden="true"><span></span><span></span><span></span><span></span></div>
 
 <!-- Header -->
 <header class="site-header sticky top-0 z-50">
-  <div class="container mx-auto px-4 py-3 flex items-center justify-between">
+  <div class="container sa-shell mx-auto px-4 py-3 flex items-center justify-between">
     <a href="/" class="flex items-center gap-3">
       <img src="/favicon.svg" alt="SHUVO TikTok logo" class="logo-img">
       <span class="logo-word text-xl">SHUVO <span class="tk">TikTok</span></span>
@@ -77,7 +78,7 @@ html,body{background:#FFF8F0;color:#16161D;}
 
 <!-- Hero + Tool -->
 <section class="pt-12 pb-6 px-4">
-  <div class="container mx-auto max-w-3xl">
+  <div class="container sa-shell mx-auto max-w-3xl">
     <div class="text-center mb-8">
       <span class="chip"><i class="ri-flashlight-fill"></i> FREE &bull; NO WATERMARK &bull; HD</span>
       <h1 class="font-display text-5xl md:text-6xl font-extrabold mb-4 leading-[1.05] mt-6">
@@ -94,9 +95,9 @@ html,body{background:#FFF8F0;color:#16161D;}
 </div>
 
 <section class="px-4 pb-4">
-  <div class="container mx-auto max-w-3xl">
+  <div class="container sa-shell mx-auto max-w-3xl">
     <!-- Download Tool -->
-    <div class="surface p-6 md:p-8 mb-8">
+    <div class="surface sa-tool p-6 md:p-8 mb-8">
       <div class="mode-tabs mb-6" role="tablist">
         <button class="mode-tab active" id="tabLink" onclick="switchMode('link')" role="tab"><i class="ri-link text-lg"></i> Video Link</button>
         <button class="mode-tab" id="tabUser" onclick="switchMode('user')" role="tab"><i class="ri-user-search-line text-lg"></i> User Videos</button>
@@ -161,7 +162,7 @@ html,body{background:#FFF8F0;color:#16161D;}
 
 <!-- Results Section -->
 <section id="results" class="hidden px-4 pb-4">
-  <div class="container mx-auto max-w-3xl">
+  <div class="container sa-shell mx-auto max-w-3xl">
     <div class="surface overflow-hidden">
       <!-- Media Frame -->
       <div class="media-frame">
@@ -233,7 +234,7 @@ html,body{background:#FFF8F0;color:#16161D;}
 
 <!-- How it works (real sequence -> numbering justified) -->
 <section class="py-16 px-4">
-  <div class="container mx-auto max-w-3xl">
+  <div class="container sa-shell mx-auto max-w-3xl">
     <h2 class="font-display text-2xl md:text-3xl font-bold text-center mb-10">How it works</h2>
     <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
       <div class="surface p-6">
@@ -257,7 +258,7 @@ html,body{background:#FFF8F0;color:#16161D;}
 
 <!-- Feature strip -->
 <section class="py-4 px-4">
-  <div class="container mx-auto max-w-3xl">
+  <div class="container sa-shell mx-auto max-w-3xl">
     <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
       <div class="surface p-6 text-center">
         <span class="icon-chip cyan mb-3"><i class="ri-hd-line text-2xl"></i></span>
@@ -280,7 +281,7 @@ html,body{background:#FFF8F0;color:#16161D;}
 
 <!-- More Downloaders -->
 <section class="py-10 px-4">
-  <div class="container mx-auto max-w-3xl">
+  <div class="container sa-shell mx-auto max-w-3xl">
     <h2 class="font-display text-2xl md:text-3xl font-extrabold text-center mb-2">More Downloaders</h2>
     <p class="text-center text-[var(--muted)] font-medium mb-8">All free, by Shuvo Ahmed &mdash; pick your platform:</p>
     <div class="dock-grid">
@@ -307,7 +308,7 @@ html,body{background:#FFF8F0;color:#16161D;}
 
 <!-- Developer -->
 <section class="py-10 px-4">
-  <div class="container mx-auto max-w-3xl">
+  <div class="container sa-shell mx-auto max-w-3xl">
     <div class="surface p-6 flex flex-col sm:flex-row items-center gap-5 text-center sm:text-left">
       <img src="/dev-photo.jpg" alt="Shuvo Ahmed" class="dev-photo">
       <div class="flex-1">
@@ -321,7 +322,7 @@ html,body{background:#FFF8F0;color:#16161D;}
 
 <!-- Footer -->
 <footer class="site-footer mt-12">
-  <div class="container mx-auto px-4 py-10">
+  <div class="container sa-shell mx-auto px-4 py-10">
     <div class="grid grid-cols-1 md:grid-cols-4 gap-8 mb-8">
       <div class="md:col-span-2">
         <div class="flex items-center gap-3 mb-4">
@@ -361,7 +362,7 @@ html,body{background:#FFF8F0;color:#16161D;}
   </div>
 </footer>
 
-<script src="/assets/js/site.js"></script>
+<script src="/assets/js/site.js?v=r3-20261216"></script>
 <script>
 let currentMediaData = null;
 let currentPhotoIndex = 0;

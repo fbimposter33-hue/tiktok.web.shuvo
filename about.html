@@ -18,12 +18,13 @@ html,body{background:#FFF8F0;color:#16161D;}
 .sidebar-overlay{opacity:0;pointer-events:none;transition:opacity .3s ease;background:rgba(20,20,35,.45);}
 .sidebar-overlay.open{opacity:1;pointer-events:all;}
 </style>
-<link rel="stylesheet" href="/assets/css/theme.css">
+<link rel="stylesheet" href="/assets/css/theme.css?v=r3-20261216">
 </head>
 <body class="min-h-screen">
+<div class="sa-intro" aria-hidden="true"><span></span><span></span><span></span><span></span></div>
 
 <header class="site-header sticky top-0 z-50">
-  <div class="container mx-auto px-4 py-3 flex items-center justify-between">
+  <div class="container sa-shell mx-auto px-4 py-3 flex items-center justify-between">
     <a href="/" class="flex items-center gap-3">
       <img src="/favicon.svg" alt="SHUVO TikTok logo" class="logo-img">
       <span class="logo-word text-xl">SHUVO <span class="tk">TikTok</span></span>
@@ -114,7 +115,7 @@ html,body{background:#FFF8F0;color:#16161D;}
 </section>
 
 <footer class="site-footer mt-12">
-  <div class="container mx-auto px-4 py-10">
+  <div class="container sa-shell mx-auto px-4 py-10">
     <div class="grid grid-cols-1 md:grid-cols-4 gap-8 mb-8">
       <div class="md:col-span-2">
         <div class="flex items-center gap-3 mb-4">
@@ -154,6 +155,6 @@ html,body{background:#FFF8F0;color:#16161D;}
   </div>
 </footer>
 
-<script src="/assets/js/site.js"></script>
+<script src="/assets/js/site.js?v=r3-20261216"></script>
 </body>
 </html>
