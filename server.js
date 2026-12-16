@@ -341,6 +341,29 @@ a.dock-tile:hover { transform: translate(-2px, -3px) rotate(-0.6deg); box-shadow
   .chip, .btn-primary::after, .play-icon, .marquee { animation: none !important; }
   h1 .split-text { background-size: 100% 0.18em; animation: none; }
 }
+
+/* sa-transitions-r4 (2026-12-16): button-to-progress, skeleton handoff, tab pill glide.
+   Visual only; no download/API logic. Flat brand colours, reduced-motion respected. */
+.sa-r4-busy{background-image:linear-gradient(#C2185B,#C2185B);background-repeat:no-repeat;background-position:left center;background-size:0% 100%;animation:sa-r4-fill 3.2s cubic-bezier(.22,.61,.36,1) forwards}
+@keyframes sa-r4-fill{0%{background-size:0% 100%}55%{background-size:68% 100%}100%{background-size:92% 100%}}
+.sa-r4-progress-real{background-image:linear-gradient(rgba(46,27,51,.30),rgba(46,27,51,.30));background-repeat:no-repeat;background-position:left center;background-size:var(--sa-r4-p,0%) 100%;transition:background-size .45s cubic-bezier(.22,1,.36,1)}
+.sa-r4-skel{border-radius:12px;background:linear-gradient(100deg,#F3E7D3 40%,#FFF6E6 50%,#F3E7D3 60%);background-size:200% 100%;animation:sa-r4-shimmer 1.3s linear infinite}
+@keyframes sa-r4-shimmer{from{background-position:180% 0}to{background-position:-20% 0}}
+.sa-r4-handoff{animation:sa-r4-handoff .6s cubic-bezier(.22,1,.36,1) both}
+@keyframes sa-r4-handoff{from{opacity:0;transform:translateY(18px) scale(.985);clip-path:inset(0 0 14% 0 round 14px)}to{opacity:1;transform:none;clip-path:inset(0 0 0 0 round 14px)}}
+.sa-r4-tabs{position:relative}
+.sa-r4-pill{position:absolute;z-index:0;pointer-events:none;border-radius:10px;background:#FF2E7E;border:2px solid #2E1B33;box-shadow:2px 2px 0 0 #2E1B33;box-sizing:border-box}
+.sa-r4-tabs>*:not(.sa-r4-pill){position:relative;z-index:1}
+@media (prefers-reduced-motion:reduce){
+ .sa-r4-busy,.sa-r4-skel,.sa-r4-handoff{animation:none}
+ .sa-r4-progress-real{transition:none}
+ .sa-r4-pill{transition:none!important}
+}
+
+/* r4 TikTok: pill matches existing active tab (surface on ink), skeleton in loading areas */
+.sa-r4-pill{background:var(--surface);border-color:var(--border-ink);box-shadow:var(--shadow-pop-sm);border-radius:var(--radius-sm)}
+.sa-r4-tabs .mode-tab.active{background:transparent;border-color:transparent;box-shadow:none;animation:none}
+.sa-r4-skeleton{max-width:520px;margin:18px auto 0;text-align:left}
 `;
 const SITE_JS   = `// Shared site behavior: mobile sidebar toggle + active nav state
 function toggleSidebar() {
@@ -488,6 +511,68 @@ document.addEventListener('DOMContentLoaded', () => {
     }).observe(results, { attributes: true, attributeFilter: ['class'] });
   }
 })();
+
+/* sa-transitions-r4: tab pill glide (front edge first) + button-to-progress.
+   Observes existing active/disabled state only; download logic untouched. */
+(function(){
+  var reduced=window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  function pillify(container,btnSel){
+    if(!container)return;
+    var pill=document.createElement('span');pill.className='sa-r4-pill';pill.setAttribute('aria-hidden','true');
+    container.classList.add('sa-r4-tabs');container.insertBefore(pill,container.firstChild);
+    var cur=null;
+    function place(animate){
+      var active=container.querySelector(btnSel+'.active');if(!active)return;
+      var x=active.offsetLeft,y=active.offsetTop,w=active.offsetWidth,h=active.offsetHeight;
+      if(animate&&cur&&!reduced){
+        var right=x>cur.x,front='cubic-bezier(.22,1,.36,1)';
+        pill.style.transition=right?
+          'width .30s '+front+',left .48s '+front+' .07s,top .42s '+front+',height .42s '+front:
+          'left .30s '+front+',width .48s '+front+' .07s,top .42s '+front+',height .42s '+front;
+      }else{pill.style.transition='none';}
+      pill.style.left=x+'px';pill.style.top=y+'px';pill.style.width=w+'px';pill.style.height=h+'px';
+      cur={x:x,y:y};
+    }
+    place(false);
+    container.querySelectorAll(btnSel).forEach(function(b){
+      new MutationObserver(function(){place(true);}).observe(b,{attributes:true,attributeFilter:['class']});
+    });
+    var t;window.addEventListener('resize',function(){clearTimeout(t);t=setTimeout(function(){place(false);},120);});
+    if(document.fonts&&document.fonts.ready)document.fonts.ready.then(function(){place(false);});
+  }
+  function busyWatch(btn){
+    if(!btn)return;
+    function sync(){btn.classList.toggle('sa-r4-busy',!!btn.disabled);}
+    new MutationObserver(sync).observe(btn,{attributes:true,attributeFilter:['disabled']});sync();
+  }
+  window.__saR4={pillify:pillify,busyWatch:busyWatch,reduced:reduced};
+})();
+
+(function(){
+  var r=window.__saR4;if(!r)return;
+  function init(){
+    r.pillify(document.querySelector('.mode-tabs'),'.mode-tab');
+    r.busyWatch(document.getElementById('downloadBtn'));
+    r.busyWatch(document.getElementById('userSearchBtn'));
+    // Skeleton handoff: result-shaped shimmer inside existing loading areas
+    ['loading','userLoading'].forEach(function(id){
+      var box=document.getElementById(id);if(!box||box.querySelector('.sa-r4-skeleton'))return;
+      var sk=document.createElement('div');sk.className='sa-r4-skeleton';sk.setAttribute('aria-hidden','true');
+      sk.innerHTML='<div class="sa-r4-skel" style="height:150px;margin-bottom:12px"></div><div class="sa-r4-skel" style="height:16px;width:60%;margin-bottom:12px"></div><div class="sa-r4-skel" style="height:48px"></div>';
+      box.appendChild(sk);
+    });
+    ['results','userResults'].forEach(function(id){
+      var el=document.getElementById(id);if(!el)return;
+      new MutationObserver(function(){
+        if(!el.classList.contains('hidden')&&el.children.length){
+          el.classList.remove('sa-r4-handoff');void el.offsetWidth;el.classList.add('sa-r4-handoff');
+        }
+      }).observe(el,{attributes:true,attributeFilter:['class'],childList:true});
+    });
+  }
+  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);else init();
+})();
+
 `;
 
 app.get('/assets/css/theme.css', (req, res) => {
