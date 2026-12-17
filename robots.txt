@@ -1,0 +1,6 @@
+User-agent: *
+Allow: /
+Disallow: /api/
+Disallow: /health
+
+Sitemap: https://tiktok-web-shuvo.vercel.app/sitemap.xml
