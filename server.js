@@ -1052,12 +1052,12 @@ app.get('/api/download-all-images', async (req, res) => {
 app.get('/robots.txt', (req, res) => {
     res.setHeader('Content-Type', 'text/plain; charset=utf-8');
     res.setHeader('Cache-Control', 'public, max-age=86400');
-    res.send('User-agent: *\nAllow: /\nDisallow: /api/\nDisallow: /health\n\nSitemap: https://tiktok-web-shuvo.vercel.app/sitemap.xml\n');
+    res.send('User-agent: *\nAllow: /\nDisallow: /api/\nDisallow: /health\n\nSitemap: https://tiktok.satools.xyz/sitemap.xml\n');
 });
 app.get('/sitemap.xml', (req, res) => {
     res.setHeader('Content-Type', 'application/xml; charset=utf-8');
     res.setHeader('Cache-Control', 'public, max-age=86400');
-    res.send('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n  <url><loc>https://tiktok-web-shuvo.vercel.app/</loc></url>\n  <url><loc>https://tiktok-web-shuvo.vercel.app/features</loc></url>\n  <url><loc>https://tiktok-web-shuvo.vercel.app/about</loc></url>\n  <url><loc>https://tiktok-web-shuvo.vercel.app/contact</loc></url>\n  <url><loc>https://tiktok-web-shuvo.vercel.app/privacy</loc></url>\n  <url><loc>https://tiktok-web-shuvo.vercel.app/terms</loc></url>\n</urlset>\n');
+    res.send('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n  <url><loc>https://tiktok.satools.xyz/</loc></url>\n  <url><loc>https://tiktok.satools.xyz/features</loc></url>\n  <url><loc>https://tiktok.satools.xyz/about</loc></url>\n  <url><loc>https://tiktok.satools.xyz/contact</loc></url>\n  <url><loc>https://tiktok.satools.xyz/privacy</loc></url>\n  <url><loc>https://tiktok.satools.xyz/terms</loc></url>\n</urlset>\n');
 });
 
 // Share-preview image — embedded so WhatsApp/Facebook previews work on Vercel
