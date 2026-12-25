@@ -1161,9 +1161,12 @@ app.get('/privacy', (req, res) => {
 });
 
 // API Routes
-app.post('/api/download', async (req, res) => {
+// GET + POST both: POST bodies intermittently hang on Vercel for this
+// app (verified live 2026-12-25, even bad-url POST timed out while GET
+// routes answered in <1s), so the web client uses GET.
+app.all('/api/download', async (req, res) => {
     try {
-        const { url } = req.body;
+        const url = (req.body && req.body.url) || req.query.url;
         
         if (!url) {
             return res.json({

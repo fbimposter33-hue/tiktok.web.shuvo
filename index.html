@@ -493,10 +493,8 @@ async function fetchFromServer(tiktokUrl) {
     const ctrl = ('AbortController' in window) ? new AbortController() : null;
     const timer = ctrl ? setTimeout(() => ctrl.abort(), 22000) : null;
     try {
-        const response = await fetch('/api/download', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-cache' },
-            body: JSON.stringify({ url: tiktokUrl }),
+        const response = await fetch('/api/download?url=' + encodeURIComponent(tiktokUrl), {
+            headers: { 'Cache-Control': 'no-cache' },
             signal: ctrl ? ctrl.signal : undefined
         });
         const data = await response.json();
