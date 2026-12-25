@@ -364,6 +364,11 @@ a.dock-tile:hover { transform: translate(-2px, -3px) rotate(-0.6deg); box-shadow
 .sa-r4-pill{background:var(--surface);border-color:var(--border-ink);box-shadow:var(--shadow-pop-sm);border-radius:var(--radius-sm)}
 .sa-r4-tabs .mode-tab.active{background:transparent;border-color:transparent;box-shadow:none;animation:none}
 .sa-r4-skeleton{max-width:520px;margin:18px auto 0;text-align:left}
+
+/* Visitor counter pill (footer) */
+.sa-visitor-pill{display:inline-flex;align-items:center;gap:6px;max-width:100%;white-space:nowrap;background:var(--surface-2);border:2px solid var(--border-ink);border-radius:999px;box-shadow:var(--shadow-pop-sm);padding:6px 14px;font-size:.875rem;font-weight:700;color:var(--paper)}
+.sa-visitor-pill[hidden]{display:none!important}
+.sa-visitor-pill b{color:var(--magenta-dim);font-variant-numeric:tabular-nums}
 `;
 const SITE_JS   = `// Shared site behavior: mobile sidebar toggle + active nav state
 function toggleSidebar() {
@@ -571,6 +576,44 @@ document.addEventListener('DOMContentLoaded', () => {
     });
   }
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);else init();
+})();
+
+/* Visitor counter: total pill in footer.
+   No backend of our own: counts live in the free Abacus counter API.
+   Counted once per device (localStorage flag): first visit /hit, later /get.
+   If the API is unreachable the pill simply stays hidden. Never faked. */
+(function(){
+  "use strict";
+  var pill=document.getElementById("saVisitorPill");
+  var el=document.getElementById("saVisitorCount");
+  if(!pill||!el) return;
+  var NS="sa-tiktok-downloader-20261225";
+  var KEY="sa_tiktok_visitor_counted";
+  var DIG=["০","১","২","৩","৪","৫","৬","৭","৮","৯"];
+  function bn(n){return String(n).replace(/[0-9]/g,function(d){return DIG[+d];});}
+  function lsGet(k){try{return localStorage.getItem(k);}catch(e){return null;}}
+  function lsSet(k,v){try{localStorage.setItem(k,v);}catch(e){}}
+  var counted=lsGet(KEY)==="1";
+  var ctl=("AbortController" in window)?new AbortController():null;
+  var t=ctl?setTimeout(function(){ctl.abort();},4500):0;
+  fetch("https://abacus.jasoncameron.dev"+(counted?"/get/":"/hit/")+NS+"/total-visitors",{cache:"no-store",signal:ctl?ctl.signal:undefined})
+    .then(function(r){clearTimeout(t);if(!r.ok)throw new Error(r.status);return r.json();})
+    .then(function(j){
+      if(!j||typeof j.value!=="number"||j.value<1)throw new Error("bad");
+      if(!counted)lsSet(KEY,"1");
+      var target=j.value;
+      pill.hidden=false;
+      if(window.matchMedia("(prefers-reduced-motion: reduce)").matches){el.textContent=bn(target);return;}
+      var start=null,dur=900;
+      function step(ts){
+        if(!start)start=ts;
+        var p=Math.min((ts-start)/dur,1);
+        el.textContent=bn(Math.round(target*(1-Math.pow(1-p,3))));
+        if(p<1)requestAnimationFrame(step);
+      }
+      requestAnimationFrame(step);
+    })
+    .catch(function(){clearTimeout(t);/* stay hidden */});
 })();
 
 `;
