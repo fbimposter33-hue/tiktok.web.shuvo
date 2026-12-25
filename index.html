@@ -165,7 +165,7 @@ html,body{background:#FFF8F0;color:#16161D;}
       <!-- Loading State (link mode) -->
       <div id="loading" class="hidden text-center py-8">
         <div class="loading-ring mx-auto mb-4"></div>
-        <p class="text-[var(--muted)] font-medium">Fetching your media&hellip;</p>
+        <p class="text-[var(--muted)] font-medium" id="loadingText">Fetching your media&hellip;</p>
       </div>
 
       <!-- Error State -->
@@ -455,37 +455,43 @@ function parseTikwmData(v) {
     };
 }
 
-async function fetchTikwmFromBrowser(tiktokUrl) {
-    let lastErr = null;
-    for (let attempt = 0; attempt < 3; attempt++) {
-        const ctrl = ('AbortController' in window) ? new AbortController() : null;
-        const timer = ctrl ? setTimeout(() => ctrl.abort(), 15000) : null;
-        try {
-            const r = await fetch('https://www.tikwm.com/api/', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-                body: new URLSearchParams({ url: tiktokUrl, hd: '1' }).toString(),
-                signal: ctrl ? ctrl.signal : undefined
-            });
-            const j = await r.json();
-            if (j && j.data && (j.data.hdplay || j.data.play || (j.data.images || []).length)) {
-                return parseTikwmData(j.data);
-            }
-            lastErr = new Error((j && j.msg) || 'tikwm returned no data');
-            if (!/limit/i.test(lastErr.message)) break;
-        } catch (e) {
-            lastErr = e;
-        } finally {
-            if (timer) clearTimeout(timer);
+// 2026-12-25 speed fix: race every source in parallel, first success
+// wins. Old flow tried browser tikwm 3x15s, THEN server sources one by
+// one - over a minute of spinner on phones when tikwm was rate-limited.
+function withTimeout(promise, ms) {
+    return Promise.race([promise, new Promise((_, rej) => setTimeout(() => rej(new Error('timeout')), ms))]);
+}
+
+async function tikwmCall(url, options) {
+    const ctrl = ('AbortController' in window) ? new AbortController() : null;
+    const timer = ctrl ? setTimeout(() => ctrl.abort(), 12000) : null;
+    try {
+        const r = await fetch(url, { ...options, signal: ctrl ? ctrl.signal : undefined });
+        const j = await r.json();
+        if (j && j.data && (j.data.hdplay || j.data.play || (j.data.images || []).length)) {
+            return parseTikwmData(j.data);
         }
-        await new Promise(res => setTimeout(res, 1300));
+        throw new Error((j && j.msg) || 'tikwm returned no data');
+    } finally {
+        if (timer) clearTimeout(timer);
     }
-    throw lastErr || new Error('tikwm unavailable');
+}
+
+function fetchTikwmFromBrowser(tiktokUrl) {
+    // GET and POST hit different tikwm limit buckets; race both.
+    return Promise.any([
+        tikwmCall('https://www.tikwm.com/api/?url=' + encodeURIComponent(tiktokUrl) + '&hd=1', {}),
+        tikwmCall('https://www.tikwm.com/api/', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+            body: new URLSearchParams({ url: tiktokUrl, hd: '1' }).toString()
+        })
+    ]);
 }
 
 async function fetchFromServer(tiktokUrl) {
     const ctrl = ('AbortController' in window) ? new AbortController() : null;
-    const timer = ctrl ? setTimeout(() => ctrl.abort(), 50000) : null;
+    const timer = ctrl ? setTimeout(() => ctrl.abort(), 22000) : null;
     try {
         const response = await fetch('/api/download', {
             method: 'POST',
@@ -493,7 +499,9 @@ async function fetchFromServer(tiktokUrl) {
             body: JSON.stringify({ url: tiktokUrl }),
             signal: ctrl ? ctrl.signal : undefined
         });
-        return await response.json();
+        const data = await response.json();
+        if (data && data.success) return data;
+        throw new Error((data && data.error) || 'server unavailable');
     } finally {
         if (timer) clearTimeout(timer);
     }
@@ -503,6 +511,7 @@ async function processDownload() {
     const urlInput = document.getElementById('tiktokUrl');
     const downloadBtn = document.getElementById('downloadBtn');
     const loading = document.getElementById('loading');
+    const loadingText = document.getElementById('loadingText');
     const error = document.getElementById('error');
     const results = document.getElementById('results');
 
@@ -516,26 +525,70 @@ async function processDownload() {
     results.classList.add('hidden');
     loading.classList.remove('hidden');
     downloadBtn.disabled = true;
+    if (loadingText) loadingText.textContent = 'ভিডিওটা আনা হচ্ছে…';
+    const slowTimer = setTimeout(() => {
+        if (loadingText) loadingText.textContent = 'একটু সময় লাগছে, আরেকটু অপেক্ষা করো…';
+    }, 5000);
 
     try {
-        let data = null;
-        try {
-            data = await fetchTikwmFromBrowser(tiktokUrl);
-        } catch (browserErr) {
-            data = await fetchFromServer(tiktokUrl);
-        }
-
-        if (data && data.success) {
-            currentMediaData = data;
-            displayResults(data);
-        } else {
-            showError((data && data.error) || 'দুঃখিত, এখন ভিডিওটা আনা যাচ্ছে না। লিংকটা ঠিক আছে কিনা দেখে একটু পরে আবার চেষ্টা করো।');
-        }
+        // Browser tikwm + server chain race together; fastest wins.
+        const data = await Promise.any([
+            fetchTikwmFromBrowser(tiktokUrl),
+            fetchFromServer(tiktokUrl)
+        ]);
+        currentMediaData = data;
+        displayResults(data);
     } catch (err) {
         showError('দুঃখিত, এখন ভিডিওটা আনা যাচ্ছে না। লিংকটা ঠিক আছে কিনা দেখে একটু পরে আবার চেষ্টা করো।');
     } finally {
+        clearTimeout(slowTimer);
         loading.classList.add('hidden');
         downloadBtn.disabled = false;
+    }
+}
+
+// Direct-from-CDN download with progress (tiktokcdn sends CORS *).
+// Falls back to the server proxy link if the direct fetch fails or the
+// file is too large to hold in phone memory.
+async function directDownload(url, filename, button, proxyUrl) {
+    const originalHTML = button.innerHTML;
+    button.disabled = true;
+    try {
+        const r = await fetch(url);
+        if (!r.ok || !r.body) throw new Error('direct ' + r.status);
+        const total = Number(r.headers.get('content-length')) || 0;
+        if (total > 80 * 1024 * 1024) throw new Error('too large for direct');
+        const reader = r.body.getReader();
+        const chunks = [];
+        let received = 0;
+        for (;;) {
+            const { done, value } = await reader.read();
+            if (done) break;
+            chunks.push(value);
+            received += value.length;
+            const pct = total ? Math.min(99, Math.round(received / total * 100)) : null;
+            button.innerHTML = '<i class="ri-loader-4-line animate-spin"></i> ' +
+                (pct !== null ? 'Downloading ' + pct + '%' : 'Downloading ' + (received / 1048576).toFixed(1) + ' MB');
+        }
+        const blob = new Blob(chunks, { type: r.headers.get('content-type') || 'video/mp4' });
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(blob);
+        a.download = filename;
+        document.body.appendChild(a);
+        a.click();
+        setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 4000);
+        showTemporaryMessage('Download started', 'success');
+    } catch (e) {
+        const a = document.createElement('a');
+        a.href = proxyUrl;
+        a.download = filename;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        showTemporaryMessage('Download started', 'success');
+    } finally {
+        button.disabled = false;
+        button.innerHTML = originalHTML;
     }
 }
 
@@ -732,65 +785,17 @@ async function downloadVideo(qualityType, button, filename) {
     if (!currentMediaData) return;
     const quality = currentMediaData.video.qualities.find(q => q.type === qualityType);
     if (!quality) return;
-
-    button.disabled = true;
-    const originalHTML = button.innerHTML;
-    button.innerHTML = '<i class="ri-loader-4-line animate-spin"></i> Downloading...';
-
-    try {
-        const downloadUrl = `/api/direct-download?url=${encodeURIComponent(quality.url)}&quality=${qualityType}&filename=${encodeURIComponent(filename)}`;
-        const link = document.createElement('a');
-        link.href = downloadUrl;
-        link.download = `${filename}.mp4`;
-        link.style.display = 'none';
-        document.body.appendChild(link);
-        link.click();
-
-        setTimeout(() => {
-            button.disabled = false;
-            button.innerHTML = originalHTML;
-            document.body.removeChild(link);
-            showTemporaryMessage('Download started', 'success');
-        }, 3000);
-    } catch (err) {
-        button.disabled = false;
-        button.innerHTML = originalHTML;
-        showError('Download failed: ' + err.message);
-    }
+    const proxyUrl = `/api/direct-download?url=${encodeURIComponent(quality.url)}&quality=${qualityType}&filename=${encodeURIComponent(filename)}`;
+    await directDownload(quality.url, `${filename}.mp4`, button, proxyUrl);
 }
-
 async function downloadCurrentImage(button, filename) {
     if (!currentMediaData || currentMediaData.type !== 'photos') return;
     const currentImage = currentMediaData.photos.images[currentPhotoIndex];
     if (!currentImage) return;
-
-    button.disabled = true;
-    const originalHTML = button.innerHTML;
-    button.innerHTML = '<i class="ri-loader-4-line animate-spin"></i> Downloading...';
-
-    try {
-        const imageFilename = `${filename}_photo_${currentPhotoIndex + 1}`;
-        const downloadUrl = `/api/direct-download?url=${encodeURIComponent(currentImage.url)}&type=image&filename=${encodeURIComponent(imageFilename)}`;
-        const link = document.createElement('a');
-        link.href = downloadUrl;
-        link.download = `${imageFilename}.jpg`;
-        link.style.display = 'none';
-        document.body.appendChild(link);
-        link.click();
-
-        setTimeout(() => {
-            button.disabled = false;
-            button.innerHTML = originalHTML;
-            document.body.removeChild(link);
-            showTemporaryMessage('Image download started', 'success');
-        }, 3000);
-    } catch (err) {
-        button.disabled = false;
-        button.innerHTML = originalHTML;
-        showError('Download failed: ' + err.message);
-    }
+    const imageFilename = `${filename}_photo_${currentPhotoIndex + 1}`;
+    const proxyUrl = `/api/direct-download?url=${encodeURIComponent(currentImage.url)}&type=image&filename=${encodeURIComponent(imageFilename)}`;
+    await directDownload(currentImage.url, `${imageFilename}.jpg`, button, proxyUrl);
 }
-
 async function downloadAllImages(button, filename) {
     if (!currentMediaData || currentMediaData.type !== 'photos') return;
     const images = currentMediaData.photos.images || [];
@@ -821,35 +826,11 @@ async function downloadAllImages(button, filename) {
 
 async function downloadPhotoPostVideo(button, filename) {
     if (!currentMediaData || currentMediaData.type !== 'photos') return;
-
-    button.disabled = true;
-    const originalHTML = button.innerHTML;
-    button.innerHTML = '<i class="ri-loader-4-line animate-spin"></i> Downloading...';
-
-    try {
-        const videoUrl = currentMediaData.video.video_download.hd;
-        const videoFilename = `${filename}_video`;
-        const downloadUrl = `/api/direct-download?url=${encodeURIComponent(videoUrl)}&quality=hd&filename=${encodeURIComponent(videoFilename)}`;
-        const link = document.createElement('a');
-        link.href = downloadUrl;
-        link.download = `${videoFilename}.mp4`;
-        link.style.display = 'none';
-        document.body.appendChild(link);
-        link.click();
-
-        setTimeout(() => {
-            button.disabled = false;
-            button.innerHTML = originalHTML;
-            document.body.removeChild(link);
-            showTemporaryMessage('Video download started', 'success');
-        }, 3000);
-    } catch (err) {
-        button.disabled = false;
-        button.innerHTML = originalHTML;
-        showError('Download failed: ' + err.message);
-    }
+    const videoUrl = currentMediaData.video.video_download.hd;
+    const videoFilename = `${filename}_video`;
+    const proxyUrl = `/api/direct-download?url=${encodeURIComponent(videoUrl)}&quality=hd&filename=${encodeURIComponent(videoFilename)}`;
+    await directDownload(videoUrl, `${videoFilename}.mp4`, button, proxyUrl);
 }
-
 async function pasteUrl() {
     try {
         const text = await navigator.clipboard.readText();
@@ -860,20 +841,9 @@ async function pasteUrl() {
 function clearUrl() { document.getElementById('tiktokUrl').value = ''; document.getElementById('tiktokUrl').focus(); }
 async function downloadMusic(button) {
     if (!currentMediaData || !currentMediaData.music || !currentMediaData.music.url) return;
-    button.disabled = true;
-    const originalHTML = button.innerHTML;
-    button.innerHTML = '<i class="ri-loader-4-line animate-spin"></i>';
-    try {
-        const link = document.createElement('a');
-        link.href = `/api/direct-download?url=${encodeURIComponent(currentMediaData.music.url)}&type=audio&filename=${encodeURIComponent(currentMediaData.filename + '_music')}`;
-        link.download = `${currentMediaData.filename}_music.mp3`;
-        link.style.display = 'none';
-        document.body.appendChild(link); link.click(); document.body.removeChild(link);
-        showTemporaryMessage('MP3 download started', 'success');
-    } catch (err) { showError('Download failed: ' + err.message); }
-    finally { setTimeout(() => { button.disabled = false; button.innerHTML = originalHTML; }, 1500); }
+    const proxyUrl = `/api/direct-download?url=${encodeURIComponent(currentMediaData.music.url)}&type=audio&filename=${encodeURIComponent(currentMediaData.filename + '_music')}`;
+    await directDownload(currentMediaData.music.url, `${currentMediaData.filename}_music.mp3`, button, proxyUrl);
 }
-
 function resetMediaState() {
     const videoPlayer = document.getElementById('videoPlayer');
     const thumbnailContainer = document.getElementById('thumbnailContainer');

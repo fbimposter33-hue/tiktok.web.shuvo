@@ -824,22 +824,35 @@ class TikTokDownloader {
     }
 
     async downloadTikTok(tiktokUrl) {
+        // 2026-12-25 speed fix: race all sources in parallel, first
+        // success wins. Sequential chain waited out every timeout
+        // (Botz 5s + tikwm 9+9s + SHUVO 12s) before failing/succeeding.
         const sources = [
+            ['TikWM GET', () => this.tryTikwmGet(tiktokUrl)],
+            ['TikWM POST', () => this.tryTikwm('https://www.tikwm.com/api/', tiktokUrl)],
             ['BotzApi', () => this.tryBotzApi(tiktokUrl)],
-            ['TikWM www', () => this.tryTikwm('https://www.tikwm.com/api/', tiktokUrl)],
-            ['TikWM bare', () => this.tryTikwm('https://tikwm.com/api/', tiktokUrl)],
             ['SHUVO API', () => this.tryShuvoApi(tiktokUrl)]
         ];
-        for (const [name, run] of sources) {
-            try {
-                console.log(`Processing with ${name}`);
-                const result = await run();
-                if (result && result.success) return result;
-            } catch (error) {
-                console.log(`${name} failed: ${error.message}`);
-            }
+        try {
+            return await Promise.any(sources.map(([name, run]) =>
+                run().then(result => {
+                    if (result && result.success) { console.log(`Won: ${name}`); return result; }
+                    throw new Error(name + ' no result');
+                }).catch(e => { console.log(`${name} failed: ${e.message}`); throw e; })
+            ));
+        } catch (e) {
+            throw new Error('দুঃখিত, এখন ভিডিওটা আনা যাচ্ছে না। লিংকটা ঠিক আছে কিনা দেখে একটু পরে আবার চেষ্টা করো।');
         }
-        throw new Error('দুঃখিত, এখন ভিডিওটা আনা যাচ্ছে না। লিংকটা ঠিক আছে কিনা দেখে একটু পরে আবার চেষ্টা করো।');
+    }
+
+    async tryTikwmGet(tiktokUrl) {
+        const { json } = await this.fetchJson(
+            'https://www.tikwm.com/api/?url=' + encodeURIComponent(tiktokUrl) + '&hd=1',
+            { headers: { 'User-Agent': this.getRandomUserAgent(), 'Accept': 'application/json' } }, 10000);
+        if (json && json.data && (json.data.hdplay || json.data.play || (json.data.images || []).length)) {
+            return this.parseResponse(json);
+        }
+        throw new Error((json && json.msg) || 'tikwm GET returned no data');
     }
 
     async tryBotzApi(tiktokUrl) {
@@ -847,7 +860,7 @@ class TikTokDownloader {
         // fail in this environment (see /api/user-videos below).
         const { json } = await this.fetchJson(
             'https://host.optikl.ink/tiktok/download?url=' + encodeURIComponent(tiktokUrl),
-            { headers: { 'Accept': 'application/json' } }, 5000);
+            { headers: { 'Accept': 'application/json' } }, 4000);
         if (!json || !json.success) {
             throw new Error((json && json.message) || 'BotzApi unavailable');
         }
@@ -911,43 +924,40 @@ class TikTokDownloader {
     }
 
     async tryTikwm(apiUrl, tiktokUrl) {
-        for (let attempt = 0; attempt < 2; attempt++) {
-            const { json } = await this.fetchJson(apiUrl, {
-                method: 'POST',
-                headers: {
-                    'User-Agent': this.getRandomUserAgent(),
-                    'Content-Type': 'application/x-www-form-urlencoded',
-                    'Accept': 'application/json',
-                    'Accept-Encoding': 'gzip',
-                    'Origin': 'https://www.tikwm.com',
-                    'Referer': 'https://www.tikwm.com/'
-                },
-                body: new URLSearchParams({ url: tiktokUrl, hd: '1' }).toString()
-            }, 9000);
-            if (json && json.data && (json.data.hdplay || json.data.play || (json.data.images || []).length)) {
-                return this.parseResponse(json);
-            }
-            const msg = (json && json.msg) || 'tikwm returned no data';
-            if (/limit/i.test(msg) && attempt === 0) {
-                await new Promise(r => setTimeout(r, 1300));
-                continue;
-            }
-            throw new Error(msg);
+        const { json } = await this.fetchJson(apiUrl, {
+            method: 'POST',
+            headers: {
+                'User-Agent': this.getRandomUserAgent(),
+                'Content-Type': 'application/x-www-form-urlencoded',
+                'Accept': 'application/json',
+                'Accept-Encoding': 'gzip',
+                'Origin': 'https://www.tikwm.com',
+                'Referer': 'https://www.tikwm.com/'
+            },
+            body: new URLSearchParams({ url: tiktokUrl, hd: '1' }).toString()
+        }, 10000);
+        if (json && json.data && (json.data.hdplay || json.data.play || (json.data.images || []).length)) {
+            return this.parseResponse(json);
         }
-        throw new Error('tikwm rate limited');
+        throw new Error((json && json.msg) || 'tikwm returned no data');
     }
 
     async tryShuvoApi(tiktokUrl) {
         const { json } = await this.fetchJson(
             'https://shuvo-api-eaq5.onrender.com/api/tiktok?url=' + encodeURIComponent(tiktokUrl),
-            { headers: { 'Accept': 'application/json' } }, 12000);
+            { headers: { 'Accept': 'application/json' } }, 10000);
         if (!json || !json.status) throw new Error('SHUVO API unavailable');
         const fileUrl = json.download_url || '';
         const images = Array.isArray(json.images) ? json.images.filter(u => typeof u === 'string') : [];
         // yt-dlp webapp-prime URLs 403 outside the extraction session;
         // only tiktokcdn (tikwm-sourced) files actually download.
-        if (!/tiktokcdn/.test(fileUrl) && images.length === 0) {
+        // A present-but-session-bound file URL must not win the race
+        // over slower working sources (its "images" are just covers).
+        if (fileUrl && !/tiktokcdn/.test(fileUrl)) {
             throw new Error('SHUVO API file URL is session-bound (403), skipped');
+        }
+        if (!fileUrl && images.length === 0) {
+            throw new Error('SHUVO API returned no media');
         }
         const title = json.title || 'TikTok Video';
         const qualities = fileUrl
@@ -1189,12 +1199,13 @@ app.get('/api/direct-download', async (req, res) => {
         // connection"), while global fetch streams fine (verified
         // 2026-12-25, same issue as host.optikl.ink above).
         const ctrl = new AbortController();
-        const timer = setTimeout(() => ctrl.abort(), 30000);
+        const timer = setTimeout(() => ctrl.abort(), 15000); // headers only; cleared before streaming
         let mediaResponse;
         try {
             mediaResponse = await fetch(String(url), {
                 signal: ctrl.signal,
                 headers: {
+                    ...(req.headers.range ? { 'Range': req.headers.range } : {}),
                     'User-Agent': downloader.getRandomUserAgent(),
                     'Referer': 'https://www.tiktok.com/',
                     'Accept': type === 'image' ? 'image/webp,image/apng,image/*,*/*;q=0.8' : (type === 'audio' ? 'audio/mpeg,audio/*,*/*;q=0.8' : 'video/mp4,video/webm,video/*;q=0.9,*/*;q=0.8')
@@ -1221,6 +1232,9 @@ app.get('/api/direct-download', async (req, res) => {
         }
         const len = mediaResponse.headers.get('content-length');
         if (len) res.setHeader('Content-Length', len);
+        const range = mediaResponse.headers.get('content-range');
+        if (range) { res.setHeader('Content-Range', range); res.status(206); }
+        res.setHeader('Accept-Ranges', 'bytes');
 
         const { Readable } = require('stream');
         Readable.fromWeb(mediaResponse.body).pipe(res);
@@ -1295,7 +1309,7 @@ app.get('/api/user-videos', async (req, res) => {
                 // environment ("socket disconnected before secure TLS connection"),
                 // while global fetch works — so the proxy uses fetch, not axios.
                 const ctrl = new AbortController();
-                const timer = setTimeout(() => ctrl.abort(), 30000);
+                const timer = setTimeout(() => ctrl.abort(), 15000); // headers only; cleared before streaming
                 const r = await fetch('https://host.optikl.ink/tiktok/user?username=' + encodeURIComponent(username) + '&limit=' + limit, { signal: ctrl.signal });
                 clearTimeout(timer);
                 const body = await r.json();
