@@ -812,12 +812,18 @@ class TikTokDownloader {
     async fetchJson(url, options, timeoutMs) {
         const ctrl = new AbortController();
         const timer = setTimeout(() => ctrl.abort(), timeoutMs);
+        // Hard race too: on Vercel a hung upstream socket can outlive
+        // the abort signal, which made /api/download hang 30s+ live.
+        const hardTimeout = new Promise((_, rej) =>
+            setTimeout(() => rej(new Error('upstream timeout ' + timeoutMs + 'ms')), timeoutMs + 500));
         try {
-            const r = await fetch(url, { ...options, signal: ctrl.signal });
-            const text = await r.text();
-            let json = null;
-            try { json = JSON.parse(text); } catch (e) { /* not JSON */ }
-            return { status: r.status, json, text };
+            return await Promise.race([(async () => {
+                const r = await fetch(url, { ...options, signal: ctrl.signal });
+                const text = await r.text();
+                let json = null;
+                try { json = JSON.parse(text); } catch (e) { /* not JSON */ }
+                return { status: r.status, json, text };
+            })(), hardTimeout]);
         } finally {
             clearTimeout(timer);
         }
