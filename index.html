@@ -387,6 +387,118 @@ let currentPhotoIndex = 0;
 let totalPhotos = 0;
 let isDescriptionExpanded = false;
 
+
+// ---------- Download source chain (verified live 2026-12-25) ----------
+// 1) tikwm directly from the visitor's browser (their own IP): tikwm's
+//    free limit is 1 request/second per IP, so calling it from the shared
+//    Vercel server IP hangs/limits, while the browser gets HD
+//    no-watermark MP4 + music + photos in ~3s. tikwm sends CORS *.
+// 2) Server /api/download fallback: BotzApi -> tikwm -> SHUVO API.
+function fmtCount(n) {
+    if (typeof n === 'string') return n;
+    n = Number(n) || 0;
+    if (n >= 1000000) return (n / 1000000).toFixed(1) + 'M';
+    if (n >= 1000) return (n / 1000).toFixed(1) + 'K';
+    return String(n);
+}
+
+function parseTikwmData(v) {
+    const isPhotoPost = Array.isArray(v.images) && v.images.length > 0;
+    const qualities = [];
+    if (v.hdplay || v.play) qualities.push({ type: 'hd', url: v.hdplay || v.play, label: 'HD Quality', is_hd: true });
+    if (v.play && v.play !== (v.hdplay || '')) qualities.push({ type: 'standard', url: v.play, label: 'Standard Quality', is_hd: false });
+    const images = isPhotoPost ? v.images.map((img, i) => ({ id: i + 1, url: img, thumbnail: img, download_url: img })) : [];
+    const title = v.title || 'TikTok Video';
+    const clean = title.replace(/[^\w\s]/gi, '').split(' ').slice(0, 14).join(' ').trim() || 'shuvo-tiktok';
+    const dur = v.duration || 0;
+    const timeString = Math.floor(dur / 60) > 0 ? Math.floor(dur / 60) + 'm' + (dur % 60) + 's' : (dur % 60) + 's';
+    return {
+        success: true,
+        type: isPhotoPost ? 'photos' : 'video',
+        video: {
+            qualities,
+            duration: dur,
+            cover: v.cover || '',
+            hd_available: !!(v.hdplay || v.play),
+            video_download: (isPhotoPost && v.play) ? {
+                hd: v.hdplay || v.play,
+                standard: v.play,
+                has_music: !!v.music_info,
+                music_title: (v.music_info && v.music_info.title) || 'Original Sound'
+            } : null
+        },
+        photos: { images, count: images.length, cover: images.length ? images[0].url : (v.cover || ''), all_images_urls: images.map(i => i.url) },
+        music: {
+            title: (v.music_info && v.music_info.title) || 'Original Sound',
+            author: (v.music_info && v.music_info.author) || 'Unknown Artist',
+            url: (v.music_info && v.music_info.play) || v.music || '',
+            cover: (v.music_info && v.music_info.cover) || ''
+        },
+        stats: {
+            likes: fmtCount(v.digg_count || 0),
+            comments: fmtCount(v.comment_count || 0),
+            shares: fmtCount(v.share_count || 0),
+            views: fmtCount(v.play_count || 0),
+            downloads: fmtCount(v.download_count || 0),
+            followers: (v.author && v.author.follower_count) ? fmtCount(v.author.follower_count) : ''
+        },
+        author: {
+            id: (v.author && v.author.unique_id) || 'unknown',
+            name: (v.author && v.author.nickname) || 'Unknown User',
+            avatar: (v.author && v.author.avatar) || '',
+            verified: !!(v.author && (v.author.verified === true || v.author.verified === 1)),
+            followers: (v.author && v.author.follower_count) ? fmtCount(v.author.follower_count) : ''
+        },
+        title,
+        filename: (clean + '_' + timeString).replace(/\s+/g, '_'),
+        created: v.create_time || 0
+    };
+}
+
+async function fetchTikwmFromBrowser(tiktokUrl) {
+    let lastErr = null;
+    for (let attempt = 0; attempt < 3; attempt++) {
+        const ctrl = ('AbortController' in window) ? new AbortController() : null;
+        const timer = ctrl ? setTimeout(() => ctrl.abort(), 15000) : null;
+        try {
+            const r = await fetch('https://www.tikwm.com/api/', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+                body: new URLSearchParams({ url: tiktokUrl, hd: '1' }).toString(),
+                signal: ctrl ? ctrl.signal : undefined
+            });
+            const j = await r.json();
+            if (j && j.data && (j.data.hdplay || j.data.play || (j.data.images || []).length)) {
+                return parseTikwmData(j.data);
+            }
+            lastErr = new Error((j && j.msg) || 'tikwm returned no data');
+            if (!/limit/i.test(lastErr.message)) break;
+        } catch (e) {
+            lastErr = e;
+        } finally {
+            if (timer) clearTimeout(timer);
+        }
+        await new Promise(res => setTimeout(res, 1300));
+    }
+    throw lastErr || new Error('tikwm unavailable');
+}
+
+async function fetchFromServer(tiktokUrl) {
+    const ctrl = ('AbortController' in window) ? new AbortController() : null;
+    const timer = ctrl ? setTimeout(() => ctrl.abort(), 50000) : null;
+    try {
+        const response = await fetch('/api/download', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-cache' },
+            body: JSON.stringify({ url: tiktokUrl }),
+            signal: ctrl ? ctrl.signal : undefined
+        });
+        return await response.json();
+    } finally {
+        if (timer) clearTimeout(timer);
+    }
+}
+
 async function processDownload() {
     const urlInput = document.getElementById('tiktokUrl');
     const downloadBtn = document.getElementById('downloadBtn');
@@ -396,8 +508,8 @@ async function processDownload() {
 
     const tiktokUrl = urlInput.value.trim();
 
-    if (!tiktokUrl) { showError('Please enter a TikTok URL'); return; }
-    if (!tiktokUrl.includes('tiktok.com')) { showError('Please enter a valid TikTok URL'); return; }
+    if (!tiktokUrl) { showError('আগে TikTok ভিডিওর লিংকটা দাও।'); return; }
+    if (!tiktokUrl.includes('tiktok.com')) { showError('সঠিক TikTok লিংক দাও (tiktok.com থাকতে হবে)।'); return; }
 
     resetMediaState();
     error.classList.add('hidden');
@@ -406,21 +518,21 @@ async function processDownload() {
     downloadBtn.disabled = true;
 
     try {
-        const response = await fetch('/api/download', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-cache' },
-            body: JSON.stringify({ url: tiktokUrl })
-        });
-        const data = await response.json();
+        let data = null;
+        try {
+            data = await fetchTikwmFromBrowser(tiktokUrl);
+        } catch (browserErr) {
+            data = await fetchFromServer(tiktokUrl);
+        }
 
-        if (data.success) {
+        if (data && data.success) {
             currentMediaData = data;
             displayResults(data);
         } else {
-            showError(data.error || 'Failed to download media');
+            showError((data && data.error) || 'দুঃখিত, এখন ভিডিওটা আনা যাচ্ছে না। লিংকটা ঠিক আছে কিনা দেখে একটু পরে আবার চেষ্টা করো।');
         }
     } catch (err) {
-        showError('Network error: ' + err.message);
+        showError('দুঃখিত, এখন ভিডিওটা আনা যাচ্ছে না। লিংকটা ঠিক আছে কিনা দেখে একটু পরে আবার চেষ্টা করো।');
     } finally {
         loading.classList.add('hidden');
         downloadBtn.disabled = false;
