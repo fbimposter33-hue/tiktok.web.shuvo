@@ -847,7 +847,7 @@ class TikTokDownloader {
         // fail in this environment (see /api/user-videos below).
         const { json } = await this.fetchJson(
             'https://host.optikl.ink/tiktok/download?url=' + encodeURIComponent(tiktokUrl),
-            { headers: { 'Accept': 'application/json' } }, 6000);
+            { headers: { 'Accept': 'application/json' } }, 5000);
         if (!json || !json.success) {
             throw new Error((json && json.message) || 'BotzApi unavailable');
         }
@@ -923,7 +923,7 @@ class TikTokDownloader {
                     'Referer': 'https://www.tikwm.com/'
                 },
                 body: new URLSearchParams({ url: tiktokUrl, hd: '1' }).toString()
-            }, 12000);
+            }, 9000);
             if (json && json.data && (json.data.hdplay || json.data.play || (json.data.images || []).length)) {
                 return this.parseResponse(json);
             }
@@ -940,7 +940,7 @@ class TikTokDownloader {
     async tryShuvoApi(tiktokUrl) {
         const { json } = await this.fetchJson(
             'https://shuvo-api-eaq5.onrender.com/api/tiktok?url=' + encodeURIComponent(tiktokUrl),
-            { headers: { 'Accept': 'application/json' } }, 15000);
+            { headers: { 'Accept': 'application/json' } }, 12000);
         if (!json || !json.status) throw new Error('SHUVO API unavailable');
         const fileUrl = json.download_url || '';
         const images = Array.isArray(json.images) ? json.images.filter(u => typeof u === 'string') : [];
