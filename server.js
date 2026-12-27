@@ -950,7 +950,7 @@ class TikTokDownloader {
 
     async tryShuvoApi(tiktokUrl) {
         const { json } = await this.fetchJson(
-            'https://shuvo-api-eaq5.onrender.com/api/tiktok?url=' + encodeURIComponent(tiktokUrl),
+            'https://satools.wabsite.top/dl-api/api/tiktok?url=' + encodeURIComponent(tiktokUrl),
             { headers: { 'Accept': 'application/json' } }, 10000);
         if (!json || !json.status) throw new Error('SHUVO API unavailable');
         const fileUrl = json.download_url || '';
